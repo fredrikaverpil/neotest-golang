@@ -5,8 +5,7 @@ describe("testify lookup replacements", function()
     {
       name = "new() with a suite struct",
       argument = "new(MySuite)",
-      -- BUG: should be { ["example.MySuite"] = "TestMySuite" }
-      want = {},
+      want = { ["example.MySuite"] = "TestMySuite" },
     },
     {
       name = "constructor function taking an identifier",

@@ -15,6 +15,7 @@
 ; - @test_function: The test function name (e.g., "TestSuite")
 ; - @import_identifier: The suite import identifier (e.g., "suite")
 ; - @run_method: The Run method (always "Run")
+; - @new_function: The builtin new function (always "new")
 ; - @testify_suite_struct: The suite struct type (e.g., "testSuiteStruct")
 ;
 ; Note: The %%s placeholder is replaced at runtime with the configured
@@ -43,5 +44,11 @@
           arguments: (argument_list
             (identifier)
             (call_expression
+              function: (identifier) @new_function
+              (#eq? @new_function "new")
               arguments: (argument_list
-                (type_identifier) @testify_suite_struct))))))))
+                ; The node type depends on the Go parser version.
+                [
+                  (type_identifier)
+                  (identifier)
+                ] @testify_suite_struct))))))))
