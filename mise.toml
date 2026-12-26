@@ -52,16 +52,17 @@ description = "Build the tree-sitter Go parser used by ts_query_ls"
 hide = true
 run = '''
 # Revision pinned by nvim-treesitter (main), lua/nvim-treesitter/parsers.lua.
-rev=2346a3ab1bb3857b48b29d779a1ef9799a248cd7
+rev=v0.25.2
 out=.tests/all/site/parser/go.so
-[ -f "$out" ] && exit 0
+[ -f "$out" ] && [ "$(cat "$out.rev" 2>/dev/null)" = "$rev" ] && exit 0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$tmp" init --quiet
-git -C "$tmp" fetch --depth 1 --quiet https://github.com/tree-sitter/tree-sitter-go "$rev"
+git -C "$tmp" fetch --depth 1 --quiet https://github.com/stefanvanburen/tree-sitter-go "$rev"
 git -C "$tmp" checkout --quiet FETCH_HEAD
 mkdir -p "$(dirname "$out")"
 tree-sitter build -o "$out" "$tmp"
+echo "$rev" > "$out.rev"
 '''
 
 [tasks."query:format"]
