@@ -1,5 +1,6 @@
 --- DAP (manual dap configuration) setup related functions.
 
+local logger = require("neotest-golang.lib.logging")
 local options = require("neotest-golang.options")
 
 local M = {}
@@ -11,29 +12,27 @@ function M.setup_debugging(cwd) end
 ---This will setup a dap configuration to run tests
 ---@param test_path string
 ---@param test_name_regex string?
----@return table | nil
+---@return table
 function M.get_dap_config(test_path, test_name_regex)
-  local dap_manual_config = options.get().dap_manual_config or {}
+  local dap_manual_config = options.get().dap_manual_config
   if type(dap_manual_config) == "function" then
     dap_manual_config = dap_manual_config()
   end
 
-  local metatable = getmetatable(dap_manual_config)
-  dap_manual_config = vim.tbl_extend("force", {}, dap_manual_config)
-  if type(metatable) == "table" then
-    setmetatable(dap_manual_config, metatable)
+  if type(dap_manual_config) ~= "table" then
+    logger.error(
+      "dap_manual_config must be, or return, a table; got: "
+        .. type(dap_manual_config)
+    )
   end
-  rawset(dap_manual_config, "program", test_path)
-  rawset(dap_manual_config, "cwd", test_path)
+
+  dap_manual_config = vim.deepcopy(dap_manual_config)
+  dap_manual_config.program = test_path
+  dap_manual_config.cwd = dap_manual_config.cwd or test_path
 
   if test_name_regex ~= nil then
-    rawset(
-      dap_manual_config,
-      "args",
-      vim.list_extend({}, dap_manual_config.args or {})
-    )
-    table.insert(dap_manual_config.args, "-test.run")
-    table.insert(dap_manual_config.args, test_name_regex)
+    dap_manual_config.args = dap_manual_config.args or {}
+    vim.list_extend(dap_manual_config.args, { "-test.run", test_name_regex })
   end
   return dap_manual_config
 end
