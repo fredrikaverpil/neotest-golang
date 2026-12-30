@@ -40,6 +40,12 @@
       "matchManagers": ["gomod"],
       "matchFileNames": ["**/tests/**"],
       "semanticCommitType": "chore"
+    },
+    {
+      "description": "v7.3.0 can't build tree-sitter-go: its LuaRocks doesn't find the treesitter-parser build backend",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["lumen-oss/luarocks-tag-release"],
+      "allowedVersions": "!/^v?7\\.3\\./"
     }
   ],
   "customManagers": [

@@ -9,7 +9,7 @@ workflows:
     '.github/workflows/luarocks.yml':
         - 'actions/checkout@v6.1.0'
         - 'baptiste0928/cargo-install@v3.5.0'
-        - 'lumen-oss/luarocks-tag-release@v7.3.0'
+        - 'lumen-oss/luarocks-tag-release@v7.2.0'
         - 'rlalik/setup-cpp-compiler@v2'
     '.github/workflows/pr.yml':
         - 'amannn/action-semantic-pull-request@v6.1.2'
@@ -61,9 +61,9 @@ dependencies:
         commit: 'sha1-90f833d396d0cc3674b631d2d225e306476c303a'
         owner_id: 216188
         repo_id: 738284564
-    'lumen-oss/luarocks-tag-release@v7.3.0':
-        ref: 'v7.3.0'
-        commit: 'sha1-4aa641e8e4befe0617fa3d7db40dbda832ddd27b'
+    'lumen-oss/luarocks-tag-release@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-adbca66e871a519055f4917c6af5fbf19f656f5d'
         owner_id: 124081866
         repo_id: 588524825
         uses:
