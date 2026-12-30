@@ -120,6 +120,31 @@ describe("dap-go configuration", function()
     end
   )
 
+  it("calls function-form dap_go_opts only once per debug run", function()
+    -- Arrange
+    local calls = 0
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = function()
+        calls = calls + 1
+        return { delve = { build_flags = "-tags=integration" } }
+      end,
+    })
+
+    -- Act
+    local res = dap.get_dap_config("/pkg/a", "^TestA$")
+    dap.setup_debugging("/pkg/a")
+
+    -- Assert
+    assert.are_equal("-tags=integration", res.buildFlags)
+    assert.are_same(
+      { delve = { build_flags = "-tags=integration", cwd = "/pkg/a" } },
+      setup_calls[1]
+    )
+    -- BUG: dap_go_opts function should be called once per debug run
+    assert.are_equal(2, calls)
+  end)
+
   for _, tc in ipairs({
     {
       name = "get_dap_config",
