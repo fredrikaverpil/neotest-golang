@@ -7,7 +7,10 @@ icon: material/progress-check
 !!! warning "Requirements"
 
     - **Neovim v0.10.0+**
-    - **Go parser** from [tree-sitter-go](https://github.com/tree-sitter/tree-sitter-go)
+    - **Go parser** from
+      [stefanvanburen/tree-sitter-go](https://github.com/stefanvanburen/tree-sitter-go)
+      (as tracked by
+      [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter/blob/main/lua/nvim-treesitter/parsers.lua))
     - [Gotestsum](https://github.com/gotestyourself/gotestsum) (optional, but heavily recommended for best experience)
 
 ## 💤 Lazy.nvim
@@ -55,7 +58,7 @@ details._
 !!! danger "Required: Go tree-sitter parser"
 
     - The
-      [tree-sitter-go parser](https://github.com/tree-sitter/tree-sitter-go)
+      [tree-sitter-go parser](https://github.com/stefanvanburen/tree-sitter-go)
       is required for neotest-golang to detect and parse Go tests.
         - Installation options:
             1. Via nvim-treesitter (recommended):
@@ -77,8 +80,8 @@ details._
         - If you experience issues after updating nvim-treesitter (and
         subsequently, the Go parser), consider rolling back nvim-treesitter and
         re-installing the Go parser associated with that nvim-treesitter
-        release. You can check the exact parser version being used in
-        nvim-treesitter's
+        release. You can check the exact parser repository and revision being
+        used in nvim-treesitter's
         [`parsers.lua`](https://github.com/nvim-treesitter/nvim-treesitter/blob/main/lua/nvim-treesitter/parsers.lua).
 
 !!! tip "Recommended: Use gotestsum runner"
