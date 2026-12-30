@@ -152,6 +152,28 @@ describe("dap-go configuration", function()
     assert.are_equal(1, calls)
   end)
 
+  it(
+    "resets dap-go via dap_config.after instead of a global event_terminated listener",
+    function()
+      -- Arrange
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Assert
+      -- BUG: reset should be attached to res.after so neotest's dap strategy runs it on all exit paths
+      assert.is_nil(res.after)
+      -- BUG: no global event_terminated listener should be registered
+      assert.is_not_nil(
+        listeners.after.event_terminated["neotest-golang-debug"]
+      )
+    end
+  )
+
   it("errors clearly when dap_go_opts function returns nil", function()
     -- Arrange
     options.setup({
