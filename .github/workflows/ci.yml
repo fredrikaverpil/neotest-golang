@@ -30,11 +30,16 @@ jobs:
           - { task: query:format, os: ubuntu-latest }
           - { task: query:lint, os: ubuntu-latest }
           - { task: docs:build, os: ubuntu-latest }
+          - { task: actions:lint, os: ubuntu-latest }
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.2.10
+        with:
+          version: 2026.11.10
       - if: matrix.task == 'nvim:test:nightly'
         run: mise install --force neovim@nightly
       - run: mise run ${{ matrix.task }}
