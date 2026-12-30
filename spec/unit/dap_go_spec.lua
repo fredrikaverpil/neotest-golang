@@ -38,10 +38,9 @@ describe("dap-go configuration", function()
     })
 
     -- Act
-    local ok, res = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
+    local res = dap.get_dap_config("/pkg/a", "^TestA$")
 
     -- Assert
-    assert.is_true(ok)
     assert.are_same({
       type = "go",
       name = "Neotest-golang",
@@ -65,9 +64,11 @@ describe("dap-go configuration", function()
       })
 
       -- Act
+      dap.get_dap_config("/pkg/a", nil)
       dap.setup_debugging("/pkg/a")
       listeners.after.event_terminated["neotest-golang-debug"]()
 
+      dap.get_dap_config("/pkg/b", nil)
       dap.setup_debugging("/pkg/b")
       listeners.after.event_terminated["neotest-golang-debug"]()
 
@@ -105,9 +106,11 @@ describe("dap-go configuration", function()
       })
 
       -- Act
+      dap.get_dap_config("/pkg/a", nil)
       dap.setup_debugging("/pkg/a")
       listeners.after.event_terminated["neotest-golang-debug"]()
 
+      dap.get_dap_config("/pkg/b", nil)
       dap.setup_debugging("/pkg/b")
       listeners.after.event_terminated["neotest-golang-debug"]()
 
@@ -134,6 +137,7 @@ describe("dap-go configuration", function()
     -- Act
     local res = dap.get_dap_config("/pkg/a", "^TestA$")
     dap.setup_debugging("/pkg/a")
+    listeners.after.event_terminated["neotest-golang-debug"]()
 
     -- Assert
     assert.are_equal("-tags=integration", res.buildFlags)
@@ -141,46 +145,29 @@ describe("dap-go configuration", function()
       { delve = { build_flags = "-tags=integration", cwd = "/pkg/a" } },
       setup_calls[1]
     )
-    -- BUG: dap_go_opts function should be called once per debug run
-    assert.are_equal(2, calls)
+    assert.are_same(
+      { delve = { build_flags = "-tags=integration" } },
+      setup_calls[2]
+    )
+    assert.are_equal(1, calls)
   end)
 
-  for _, tc in ipairs({
-    {
-      name = "get_dap_config",
-      act = function()
-        return pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
+  it("errors clearly when dap_go_opts function returns nil", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = function()
+        return nil
       end,
-    },
-    {
-      name = "setup_debugging",
-      act = function()
-        return pcall(dap.setup_debugging, "/pkg/a")
-      end,
-    },
-  }) do
-    it(
-      "errors clearly in "
-        .. tc.name
-        .. " when dap_go_opts function returns nil",
-      function()
-        -- Arrange
-        options.setup({
-          dap_mode = "dap-go",
-          dap_go_opts = function()
-            return nil
-          end,
-        })
+    })
 
-        -- Act
-        local ok, err = tc.act()
+    -- Act
+    local ok, err = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
 
-        -- Assert
-        assert.is_false(ok)
-        assert.is_truthy(
-          err:match("dap_go_opts must be, or return, a table; got: nil")
-        )
-      end
+    -- Assert
+    assert.is_false(ok)
+    assert.is_truthy(
+      err:match("dap_go_opts must be, or return, a table; got: nil")
     )
-  end
+  end)
 end)
