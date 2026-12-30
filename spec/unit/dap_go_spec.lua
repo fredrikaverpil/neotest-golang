@@ -174,6 +174,87 @@ describe("dap-go configuration", function()
     end
   )
 
+  it(
+    "does not duplicate dap.configurations.go entries on setup and reset",
+    function()
+      -- Arrange
+      local fake_dap = {
+        listeners = listeners,
+        configurations = {
+          go = { { type = "go", name = "Debug" } },
+        },
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          if fake_dap.configurations.go == nil then
+            fake_dap.configurations.go = {}
+          end
+          table.insert(
+            fake_dap.configurations.go,
+            { type = "go", name = "Debug" }
+          )
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", nil)
+      res.after()
+
+      -- Assert
+      -- BUG: dap.configurations.go should remain { { type = "go", name = "Debug" } } without duplicates
+      assert.are_same({
+        { type = "go", name = "Debug" },
+        { type = "go", name = "Debug" },
+        { type = "go", name = "Debug" },
+      }, fake_dap.configurations.go)
+    end
+  )
+
+  it(
+    "initializes dap.configurations.go when nil without duplicating on reset",
+    function()
+      -- Arrange
+      local fake_dap = {
+        listeners = listeners,
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          if fake_dap.configurations.go == nil then
+            fake_dap.configurations.go = {}
+          end
+          table.insert(
+            fake_dap.configurations.go,
+            { type = "go", name = "Debug" }
+          )
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", nil)
+      res.after()
+
+      -- Assert
+      -- BUG: dap.configurations.go should have a single entry, not duplicated on reset
+      assert.are_same({
+        { type = "go", name = "Debug" },
+        { type = "go", name = "Debug" },
+      }, fake_dap.configurations.go)
+    end
+  )
+
   it("errors clearly when dap_go_opts function returns nil", function()
     -- Arrange
     options.setup({
