@@ -79,9 +79,7 @@ describe("Adapter.results", function()
 
       -- Assert
       assert.are_same({ [pos_id] = { status = "skipped" } }, got)
-      -- BUG: DAP output is not JSON and should be preserved instead of erased
-      -- by workaround_neotest_issue_391.
-      assert.are_same({}, lines)
+      assert.are_same(expected_lines, lines)
     end)
   end)
 

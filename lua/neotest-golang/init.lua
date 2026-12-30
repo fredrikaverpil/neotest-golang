@@ -196,13 +196,17 @@ function M.Adapter.results(spec, result, tree)
     -- A test command executed a directory of tests and the output/status must
     -- now be processed.
     local results = results_finalize.test_results(spec, result, tree)
-    M.workaround_neotest_issue_391(result)
+    if not spec.context.is_dap_active then
+      M.workaround_neotest_issue_391(result)
+    end
     return results
   elseif pos.type == "file" then
     -- A test command executed a file of tests and the output/status must
     -- now be processed.
     local results = results_finalize.test_results(spec, result, tree)
-    M.workaround_neotest_issue_391(result)
+    if not spec.context.is_dap_active then
+      M.workaround_neotest_issue_391(result)
+    end
     return results
   elseif pos.type == "namespace" then
     logger.error("Namespace positions are not supported", true)
@@ -211,7 +215,9 @@ function M.Adapter.results(spec, result, tree)
     -- A test command executed a single test and the output/status must now be
     -- processed.
     local results = results_finalize.test_results(spec, result, tree)
-    M.workaround_neotest_issue_391(result)
+    if not spec.context.is_dap_active then
+      M.workaround_neotest_issue_391(result)
+    end
     return results
   end
 
