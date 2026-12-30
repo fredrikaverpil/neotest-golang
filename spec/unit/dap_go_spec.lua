@@ -174,6 +174,109 @@ describe("dap-go configuration", function()
     end
   )
 
+  it(
+    "does not duplicate dap.configurations.go entries on setup and reset",
+    function()
+      -- Arrange
+      local fake_dap = {
+        listeners = listeners,
+        configurations = {
+          go = { { type = "go", name = "Debug" } },
+        },
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          if fake_dap.configurations.go == nil then
+            fake_dap.configurations.go = {}
+          end
+          table.insert(
+            fake_dap.configurations.go,
+            { type = "go", name = "Debug" }
+          )
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", nil)
+      res.after()
+
+      -- Assert
+      assert.are_same({
+        { type = "go", name = "Debug" },
+      }, fake_dap.configurations.go)
+    end
+  )
+
+  it(
+    "initializes dap.configurations.go when nil without duplicating on reset",
+    function()
+      -- Arrange
+      local fake_dap = {
+        listeners = listeners,
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          if fake_dap.configurations.go == nil then
+            fake_dap.configurations.go = {}
+          end
+          table.insert(
+            fake_dap.configurations.go,
+            { type = "go", name = "Debug" }
+          )
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", nil)
+      res.after()
+
+      -- Assert
+      assert.are_same({
+        { type = "go", name = "Debug" },
+      }, fake_dap.configurations.go)
+    end
+  )
+
+  it("restores dap.configurations.go if dap-go.setup throws", function()
+    -- Arrange
+    local existing = { { type = "go", name = "Debug" } }
+    local fake_dap = {
+      listeners = listeners,
+      configurations = { go = existing },
+    }
+    package.loaded["dap"] = fake_dap
+    package.loaded["dap-go"] = {
+      setup = function()
+        error("boom")
+      end,
+    }
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = {},
+    })
+
+    -- Act
+    local ok, err = pcall(dap.get_dap_config, "/pkg/a", nil)
+
+    -- Assert
+    assert.is_false(ok)
+    assert.is_truthy(err:match("boom"))
+    assert.are_equal(existing, fake_dap.configurations.go)
+  end)
+
   it("errors clearly when dap_go_opts function returns nil", function()
     -- Arrange
     options.setup({

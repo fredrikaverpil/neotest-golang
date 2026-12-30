@@ -19,6 +19,22 @@ local function resolve_dap_go_opts()
   return vim.deepcopy(dap_go_opts)
 end
 
+---@param dap_go_opts table
+local function setup_dap_go(dap_go_opts)
+  local dap = require("dap")
+  local existing_configs = dap.configurations and dap.configurations.go
+  if existing_configs ~= nil then
+    dap.configurations.go = nil
+  end
+  local ok, err = pcall(require("dap-go").setup, dap_go_opts)
+  if existing_configs ~= nil then
+    dap.configurations.go = existing_configs
+  end
+  if not ok then
+    error(err, 0)
+  end
+end
+
 ---No-op: get_dap_config prepares nvim-dap-go and returns the launch config.
 ---@param _ string
 function M.setup_debugging(_) end
@@ -36,7 +52,7 @@ function M.get_dap_config(test_path, test_name_regex)
   end
   dap_go_opts.delve.cwd = test_path
   logger.debug({ "Provided dap_go_opts for DAP: ", dap_go_opts })
-  require("dap-go").setup(dap_go_opts)
+  setup_dap_go(dap_go_opts)
 
   -- :help dap-configuration
   local dap_config = {
@@ -52,7 +68,7 @@ function M.get_dap_config(test_path, test_name_regex)
         "Resetting provided dap_go_opts for DAP: ",
         dap_go_opts_original,
       })
-      require("dap-go").setup(dap_go_opts_original)
+      setup_dap_go(dap_go_opts_original)
     end,
   }
 
