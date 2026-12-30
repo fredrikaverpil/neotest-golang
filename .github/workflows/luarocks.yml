@@ -3,7 +3,7 @@ on:
   release:
     types:
       - created
-  # pull_request: # Tests luarocks install from generated rockspec on PR without uploading
+  pull_request:
   workflow_dispatch:
 jobs:
   upload:
