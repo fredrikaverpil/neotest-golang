@@ -41,6 +41,7 @@ describe("dap-go configuration", function()
     local res = dap.get_dap_config("/pkg/a", "^TestA$")
 
     -- Assert
+    assert.is_function(res.after)
     assert.are_same({
       type = "go",
       name = "Neotest-golang",
@@ -50,6 +51,7 @@ describe("dap-go configuration", function()
       outputMode = "remote",
       args = { "-test.run", "^TestA$" },
       buildFlags = "-tags=integration",
+      after = res.after,
     }, res)
   end)
 
@@ -64,13 +66,13 @@ describe("dap-go configuration", function()
       })
 
       -- Act
-      dap.get_dap_config("/pkg/a", nil)
+      local res1 = dap.get_dap_config("/pkg/a", nil)
       dap.setup_debugging("/pkg/a")
-      listeners.after.event_terminated["neotest-golang-debug"]()
+      res1.after()
 
-      dap.get_dap_config("/pkg/b", nil)
+      local res2 = dap.get_dap_config("/pkg/b", nil)
       dap.setup_debugging("/pkg/b")
-      listeners.after.event_terminated["neotest-golang-debug"]()
+      res2.after()
 
       -- Assert
       assert.are_same(
@@ -106,13 +108,13 @@ describe("dap-go configuration", function()
       })
 
       -- Act
-      dap.get_dap_config("/pkg/a", nil)
+      local res1 = dap.get_dap_config("/pkg/a", nil)
       dap.setup_debugging("/pkg/a")
-      listeners.after.event_terminated["neotest-golang-debug"]()
+      res1.after()
 
-      dap.get_dap_config("/pkg/b", nil)
+      local res2 = dap.get_dap_config("/pkg/b", nil)
       dap.setup_debugging("/pkg/b")
-      listeners.after.event_terminated["neotest-golang-debug"]()
+      res2.after()
 
       -- Assert
       assert.are_same({ delve = { cwd = "/pkg/a" } }, setup_calls[1])
@@ -137,7 +139,7 @@ describe("dap-go configuration", function()
     -- Act
     local res = dap.get_dap_config("/pkg/a", "^TestA$")
     dap.setup_debugging("/pkg/a")
-    listeners.after.event_terminated["neotest-golang-debug"]()
+    res.after()
 
     -- Assert
     assert.are_equal("-tags=integration", res.buildFlags)
@@ -151,6 +153,26 @@ describe("dap-go configuration", function()
     )
     assert.are_equal(1, calls)
   end)
+
+  it(
+    "resets dap-go via dap_config.after instead of a global event_terminated listener",
+    function()
+      -- Arrange
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", "^TestA$")
+      res.after()
+
+      -- Assert
+      assert.is_function(res.after)
+      assert.is_nil(listeners.after.event_terminated["neotest-golang-debug"])
+      assert.are_same({}, setup_calls[2])
+    end
+  )
 
   it("errors clearly when dap_go_opts function returns nil", function()
     -- Arrange

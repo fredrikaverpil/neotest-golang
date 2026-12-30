@@ -23,8 +23,8 @@ end
 ---@param _ string
 function M.setup_debugging(_) end
 
----Configure nvim-dap-go for the test package directory, register the reset
----listener, and return the DAP launch configuration.
+---Configure nvim-dap-go for the test package directory and return the DAP
+---launch configuration (with an `after` hook to reset nvim-dap-go).
 --- @param test_path string
 --- @param test_name_regex string?
 --- @return table
@@ -38,15 +38,6 @@ function M.get_dap_config(test_path, test_name_regex)
   logger.debug({ "Provided dap_go_opts for DAP: ", dap_go_opts })
   require("dap-go").setup(dap_go_opts)
 
-  -- reset nvim-dap-go (and cwd) after debugging with nvim-dap
-  require("dap").listeners.after.event_terminated["neotest-golang-debug"] = function()
-    logger.debug({
-      "Resetting provided dap_go_opts for DAP: ",
-      dap_go_opts_original,
-    })
-    require("dap-go").setup(dap_go_opts_original)
-  end
-
   -- :help dap-configuration
   local dap_config = {
     type = "go",
@@ -55,6 +46,14 @@ function M.get_dap_config(test_path, test_name_regex)
     mode = "test",
     program = test_path,
     outputMode = "remote",
+    -- Neotest's DAP strategy strips `after` and passes it to dap.run().
+    after = function()
+      logger.debug({
+        "Resetting provided dap_go_opts for DAP: ",
+        dap_go_opts_original,
+      })
+      require("dap-go").setup(dap_go_opts_original)
+    end,
   }
 
   if test_name_regex ~= nil then
