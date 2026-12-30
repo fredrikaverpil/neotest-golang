@@ -136,9 +136,14 @@ duplicating launch configurations.
 
 Default value: `{}`
 
-The configuration to apply if `dap_mode == "manual"`.
+When `dap_mode == "manual"`, provide a configuration table or a function
+that returns one. The adapter calls the function once per debug run and
+copies the configuration before applying these settings.
 
-The value can also be passed in as a function.
+- `program` always points to the directory of the package under test.
+- `cwd` defaults to that directory unless you set it explicitly.
+- `args` keeps your existing arguments. When you select a test, the adapter
+  appends `-test.run` and the test name pattern for that run only.
 
 ### `env`
 
