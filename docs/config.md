@@ -127,7 +127,10 @@ Default value: `{}`
 
 If using `dap_mode = "dap-go"`, you can supply dap-go with custom options.
 
-The value can also be passed in as a function.
+The value can also be passed in as a function. Note that if
+`dap.configurations.go` is already populated (e.g. from your own
+`dap-go.setup()`), `dap_configurations` in `dap_go_opts` are ignored to avoid
+duplicating launch configurations.
 
 ### `dap_manual_config`
 

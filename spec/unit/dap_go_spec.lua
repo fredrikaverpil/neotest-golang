@@ -207,10 +207,7 @@ describe("dap-go configuration", function()
       res.after()
 
       -- Assert
-      -- BUG: dap.configurations.go should remain { { type = "go", name = "Debug" } } without duplicates
       assert.are_same({
-        { type = "go", name = "Debug" },
-        { type = "go", name = "Debug" },
         { type = "go", name = "Debug" },
       }, fake_dap.configurations.go)
     end
@@ -247,13 +244,38 @@ describe("dap-go configuration", function()
       res.after()
 
       -- Assert
-      -- BUG: dap.configurations.go should have a single entry, not duplicated on reset
       assert.are_same({
-        { type = "go", name = "Debug" },
         { type = "go", name = "Debug" },
       }, fake_dap.configurations.go)
     end
   )
+
+  it("restores dap.configurations.go if dap-go.setup throws", function()
+    -- Arrange
+    local existing = { { type = "go", name = "Debug" } }
+    local fake_dap = {
+      listeners = listeners,
+      configurations = { go = existing },
+    }
+    package.loaded["dap"] = fake_dap
+    package.loaded["dap-go"] = {
+      setup = function()
+        error("boom")
+      end,
+    }
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = {},
+    })
+
+    -- Act
+    local ok, err = pcall(dap.get_dap_config, "/pkg/a", nil)
+
+    -- Assert
+    assert.is_false(ok)
+    assert.is_truthy(err:match("boom"))
+    assert.are_equal(existing, fake_dap.configurations.go)
+  end)
 
   it("errors clearly when dap_go_opts function returns nil", function()
     -- Arrange
