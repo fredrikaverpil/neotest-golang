@@ -11,6 +11,7 @@ rumdl = "0.2.52"
 stylua = "2.5.2"
 tree-sitter = "0.26.11"
 uv = "0.13.0"
+"aqua:zizmorcore/zizmor" = "1.32.0"
 "github:ribru17/ts_query_ls" = "3.16.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.8.0"
 "pypi:zensical" = "0.0.53"
@@ -75,6 +76,12 @@ description = "Lint tree-sitter query files"
 depends = ["query:parser"]
 run = "ts_query_ls check {{vars.query_dirs}}"
 
+# GitHub Actions
+
+[tasks."actions:lint"]
+description = "Audit GitHub Actions workflows"
+run = "zizmor --offline ."
+
 # Docs
 
 [tasks."docs:build"]
@@ -114,6 +121,7 @@ run = [
   { tasks = [
     "go:vulncheck",
     "docs:build",
+    "actions:lint",
     "nvim:test:stable",
     "nvim:test:nightly",
   ] },

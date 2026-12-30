@@ -59,6 +59,7 @@ Each run wipes `.tests/<version>/` for a clean state; see `spec/run.lua`.
 - **Fix Go test fixtures**: `mise run go:fix` (uses go fix)
 - **Format Go test fixtures**: `mise run go:format` (uses golangci-lint)
 - **Check Go test fixtures for vulnerabilities**: `mise run go:vulncheck`
+- **Audit GitHub Actions workflows**: `mise run actions:lint` (uses zizmor)
 
 ### Documentation
 

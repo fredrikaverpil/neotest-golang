@@ -5,27 +5,30 @@ on:
       - created
   # pull_request: # Tests luarocks install from generated rockspec on PR without uploading
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   upload:
     environment: luarocks
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6.1.0
         with:
           fetch-depth: 0 # Required to get the tags
+          persist-credentials: false
       - name: Get Version
         run: echo "LUAROCKS_VERSION=$(git describe --abbrev=0 --tags)" >> $GITHUB_ENV
         # Needed to build the tree-sitter-go dependency
       - name: Install C/C++ Compiler
-        uses: rlalik/setup-cpp-compiler@master
+        uses: rlalik/setup-cpp-compiler@v2
         with:
           compiler: clang-latest
       - name: Install tree-sitter CLI
-        uses: baptiste0928/cargo-install@v3
+        uses: baptiste0928/cargo-install@v3.5.0
         with:
           crate: tree-sitter-cli
       - name: LuaRocks Upload
-        uses: nvim-neorocks/luarocks-tag-release@v7
+        uses: lumen-oss/luarocks-tag-release@v7.3.0
         env:
           LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
         with:
