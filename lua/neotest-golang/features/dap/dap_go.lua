@@ -19,15 +19,22 @@ local function resolve_dap_go_opts()
   return vim.deepcopy(dap_go_opts)
 end
 
----This will prepare and setup nvim-dap-go for debugging.
----@param cwd string
-function M.setup_debugging(cwd)
+---No-op: get_dap_config prepares nvim-dap-go and returns the launch config.
+---@param _ string
+function M.setup_debugging(_) end
+
+---Configure nvim-dap-go for the test package directory, register the reset
+---listener, and return the DAP launch configuration.
+--- @param test_path string
+--- @param test_name_regex string?
+--- @return table
+function M.get_dap_config(test_path, test_name_regex)
   local dap_go_opts_original = resolve_dap_go_opts()
   local dap_go_opts = vim.deepcopy(dap_go_opts_original)
   if dap_go_opts.delve == nil then
     dap_go_opts.delve = {}
   end
-  dap_go_opts.delve.cwd = cwd
+  dap_go_opts.delve.cwd = test_path
   logger.debug({ "Provided dap_go_opts for DAP: ", dap_go_opts })
   require("dap-go").setup(dap_go_opts)
 
@@ -39,12 +46,7 @@ function M.setup_debugging(cwd)
     })
     require("dap-go").setup(dap_go_opts_original)
   end
-end
 
---- @param test_path string
---- @param test_name_regex string?
---- @return table | nil
-function M.get_dap_config(test_path, test_name_regex)
   -- :help dap-configuration
   local dap_config = {
     type = "go",
@@ -59,7 +61,6 @@ function M.get_dap_config(test_path, test_name_regex)
     dap_config.args = { "-test.run", test_name_regex }
   end
 
-  local dap_go_opts = resolve_dap_go_opts()
   if dap_go_opts.delve ~= nil and dap_go_opts.delve.build_flags ~= nil then
     dap_config.buildFlags = dap_go_opts.delve.build_flags
   end
