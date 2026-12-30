@@ -5,14 +5,25 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
----This will prepare and setup nvim-dap-go for debugging.
----@param cwd string
-function M.setup_debugging(cwd)
+---@return table
+local function resolve_dap_go_opts()
   local dap_go_opts = options.get().dap_go_opts or {}
   if type(dap_go_opts) == "function" then
     dap_go_opts = dap_go_opts()
   end
-  local dap_go_opts_original = vim.deepcopy(dap_go_opts)
+  if type(dap_go_opts) ~= "table" then
+    logger.error(
+      "dap_go_opts must be, or return, a table; got: " .. type(dap_go_opts)
+    )
+  end
+  return vim.deepcopy(dap_go_opts)
+end
+
+---This will prepare and setup nvim-dap-go for debugging.
+---@param cwd string
+function M.setup_debugging(cwd)
+  local dap_go_opts_original = resolve_dap_go_opts()
+  local dap_go_opts = vim.deepcopy(dap_go_opts_original)
   if dap_go_opts.delve == nil then
     dap_go_opts.delve = {}
   end
@@ -48,7 +59,7 @@ function M.get_dap_config(test_path, test_name_regex)
     dap_config.args = { "-test.run", test_name_regex }
   end
 
-  local dap_go_opts = options.get().dap_go_opts or {}
+  local dap_go_opts = resolve_dap_go_opts()
   if dap_go_opts.delve ~= nil and dap_go_opts.delve.build_flags ~= nil then
     dap_config.buildFlags = dap_go_opts.delve.build_flags
   end

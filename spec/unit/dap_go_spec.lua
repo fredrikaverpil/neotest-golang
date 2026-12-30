@@ -41,9 +41,17 @@ describe("dap-go configuration", function()
     local ok, res = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
 
     -- Assert
-    -- BUG: should succeed and return config with buildFlags = "-tags=integration"
-    assert.is_false(ok)
-    assert.is_truthy(res:match("attempt to index"))
+    assert.is_true(ok)
+    assert.are_same({
+      type = "go",
+      name = "Neotest-golang",
+      request = "launch",
+      mode = "test",
+      program = "/pkg/a",
+      outputMode = "remote",
+      args = { "-test.run", "^TestA$" },
+      buildFlags = "-tags=integration",
+    }, res)
   end)
 
   it(
@@ -76,16 +84,11 @@ describe("dap-go configuration", function()
         { delve = { build_flags = "-tags=unit", cwd = "/pkg/b" } },
         setup_calls[3]
       )
-      -- BUG: reset after second run should restore original opts without stale cwd "/pkg/a"
       assert.are_same(
-        { delve = { build_flags = "-tags=unit", cwd = "/pkg/a" } },
+        { delve = { build_flags = "-tags=unit" } },
         setup_calls[4]
       )
-      -- BUG: user_opts should remain unmutated without delve.cwd
-      assert.are_same(
-        { delve = { build_flags = "-tags=unit", cwd = "/pkg/b" } },
-        user_opts
-      )
+      assert.are_same({ delve = { build_flags = "-tags=unit" } }, user_opts)
     end
   )
 
@@ -112,10 +115,8 @@ describe("dap-go configuration", function()
       assert.are_same({ delve = { cwd = "/pkg/a" } }, setup_calls[1])
       assert.are_same({}, setup_calls[2])
       assert.are_same({ delve = { cwd = "/pkg/b" } }, setup_calls[3])
-      -- BUG: reset after second run should restore {} without stale cwd "/pkg/a"
-      assert.are_same({ delve = { cwd = "/pkg/a" } }, setup_calls[4])
-      -- BUG: shared table should remain unmutated ({})
-      assert.are_same({ delve = { cwd = "/pkg/b" } }, shared)
+      assert.are_same({}, setup_calls[4])
+      assert.are_same({}, shared)
     end
   )
 
@@ -151,8 +152,9 @@ describe("dap-go configuration", function()
 
         -- Assert
         assert.is_false(ok)
-        -- BUG: error should clearly state dap_go_opts must be or return a table
-        assert.is_truthy(err:match("attempt to index"))
+        assert.is_truthy(
+          err:match("dap_go_opts must be, or return, a table; got: nil")
+        )
       end
     )
   end
