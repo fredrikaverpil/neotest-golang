@@ -120,6 +120,23 @@ describe("dap-go configuration", function()
     end
   )
 
+  it("preserves user-supplied delve.cwd", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = { delve = { cwd = "/custom" } },
+    })
+
+    -- Act
+    dap.setup_debugging("/pkg/a")
+    listeners.after.event_terminated["neotest-golang-debug"]()
+
+    -- Assert
+    -- BUG: user-supplied delve.cwd "/custom" should be preserved instead of overwritten with "/pkg/a"
+    assert.are_same({ delve = { cwd = "/pkg/a" } }, setup_calls[1])
+    assert.are_same({ delve = { cwd = "/custom" } }, setup_calls[2])
+  end)
+
   for _, tc in ipairs({
     {
       name = "get_dap_config",
