@@ -42,9 +42,10 @@ describe("dap-go configuration", function()
 
     -- Assert
     assert.is_function(res.after)
+    assert.is_truthy(res.name:match("^Neotest%-golang #%d+$"))
     assert.are_same({
       type = "go",
-      name = "Neotest-golang",
+      name = res.name,
       request = "launch",
       mode = "test",
       program = "/pkg/a",
@@ -308,8 +309,8 @@ describe("dap-go configuration", function()
     local second = dap.get_dap_config("/pkg/a", "^TestA$")
 
     -- Assert
-    -- BUG: each run should get a distinct name so nvim-dap does not restart
-    -- an active debug session and leave the second run stuck.
-    assert.are_equal(first.name, second.name)
+    assert.is_truthy(first.name:match("^Neotest%-golang #%d+$"))
+    assert.is_truthy(second.name:match("^Neotest%-golang #%d+$"))
+    assert.are_not_equal(first.name, second.name)
   end)
 end)

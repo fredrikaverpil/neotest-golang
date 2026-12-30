@@ -13,6 +13,8 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
+local session_counter = 0
+
 --- Get the DAP implementation based on configured mode
 --- @return table DAP implementation module
 local function get_dap_implementation()
@@ -51,7 +53,14 @@ end
 --- @return DapConfig|nil DAP configuration table or nil if unavailable
 function M.get_dap_config(test_path, test_name_regex)
   local dap_impl = get_dap_implementation()
-  return dap_impl.get_dap_config(test_path, test_name_regex)
+  local dap_config = dap_impl.get_dap_config(test_path, test_name_regex)
+  if dap_config ~= nil then
+    session_counter = session_counter + 1
+    dap_config.name = (dap_config.name or "Neotest-golang")
+      .. " #"
+      .. session_counter
+  end
+  return dap_config
 end
 
 --- Assert that DAP prerequisites are met for debugging

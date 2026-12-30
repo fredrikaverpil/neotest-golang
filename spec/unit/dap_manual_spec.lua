@@ -142,8 +142,25 @@ describe("manual DAP configuration", function()
     local second = dap.get_dap_config("/pkg/a", "^TestA$")
 
     -- Assert
-    -- BUG: each run should get a distinct name so nvim-dap does not restart
-    -- an active debug session and leave the second run stuck.
-    assert.are_equal(first.name, second.name)
+    assert.is_truthy(first.name:match("^Debug go tests #%d+$"))
+    assert.is_truthy(second.name:match("^Debug go tests #%d+$"))
+    assert.are_not_equal(first.name, second.name)
+  end)
+
+  it("assigns a unique default name when manual config omits name", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go" },
+    })
+
+    -- Act
+    local first = dap.get_dap_config("/pkg/a", "^TestA$")
+    local second = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    assert.is_truthy(first.name:match("^Neotest%-golang #%d+$"))
+    assert.is_truthy(second.name:match("^Neotest%-golang #%d+$"))
+    assert.are_not_equal(first.name, second.name)
   end)
 end)
