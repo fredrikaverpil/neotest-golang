@@ -132,8 +132,7 @@ describe("dap-go configuration", function()
     listeners.after.event_terminated["neotest-golang-debug"]()
 
     -- Assert
-    -- BUG: user-supplied delve.cwd "/custom" should be preserved instead of overwritten with "/pkg/a"
-    assert.are_same({ delve = { cwd = "/pkg/a" } }, setup_calls[1])
+    assert.are_same({ delve = { cwd = "/custom" } }, setup_calls[1])
     assert.are_same({ delve = { cwd = "/custom" } }, setup_calls[2])
   end)
 

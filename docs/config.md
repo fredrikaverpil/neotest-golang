@@ -127,7 +127,8 @@ Default value: `{}`
 
 If using `dap_mode = "dap-go"`, you can supply dap-go with custom options.
 
-The value can also be passed in as a function.
+The value can also be passed in as a function. During a debug run, `delve.cwd`
+defaults to the test package directory unless already set.
 
 ### `dap_manual_config`
 

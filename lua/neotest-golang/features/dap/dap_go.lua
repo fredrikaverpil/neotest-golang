@@ -27,7 +27,7 @@ function M.setup_debugging(cwd)
   if dap_go_opts.delve == nil then
     dap_go_opts.delve = {}
   end
-  dap_go_opts.delve.cwd = cwd
+  dap_go_opts.delve.cwd = dap_go_opts.delve.cwd or cwd
   logger.debug({ "Provided dap_go_opts for DAP: ", dap_go_opts })
   require("dap-go").setup(dap_go_opts)
 
