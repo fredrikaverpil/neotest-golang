@@ -157,12 +157,12 @@ function M.Adapter.build_spec(args)
     -- A runspec is to be created, based on running all tests in the given
     -- directory. In this case, the directory is also the current working
     -- directory.
-    return runspec.dir.build(pos, tree)
+    return runspec.dir.build(pos, tree, args.strategy)
   elseif pos.type == "dir" then
     -- A runspec is to be created, based on running all tests in the given
     -- directory. In this case, the directory is a sub-directory of the current
     -- working directory.
-    return runspec.dir.build(pos, tree)
+    return runspec.dir.build(pos, tree, args.strategy)
   elseif pos.type == "file" then
     -- A runspec is to be created, based on on running all tests in the given
     -- file.

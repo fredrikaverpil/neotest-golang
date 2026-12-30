@@ -16,17 +16,14 @@ describe("DAP build_spec unsupported positions", function()
     }
 
     -- Act
-    local ok, spec = pcall(adapter.build_spec, {
+    local ok, err = pcall(adapter.build_spec, {
       tree = fake_tree,
       strategy = "dap",
     })
 
     -- Assert
-    -- BUG: debugging a directory should error clearly instead of returning
-    -- a runspec with strategy = nil (which crashes neotest's DAP strategy).
-    assert.is_true(ok)
-    assert.is_table(spec)
-    assert.is_nil(spec.strategy)
+    assert.is_false(ok)
+    assert.is_truthy(err:match("Debugging a directory is not supported"))
   end)
 
   it("errors clearly when debugging a test file with no tests", function()
@@ -47,17 +44,13 @@ describe("DAP build_spec unsupported positions", function()
     }
 
     -- Act
-    local ok, spec = pcall(adapter.build_spec, {
+    local ok, err = pcall(adapter.build_spec, {
       tree = fake_tree,
       strategy = "dap",
     })
 
     -- Assert
-    -- BUG: debugging a file with no tests should error clearly instead of
-    -- returning a skipped runspec with strategy = nil (which crashes neotest's
-    -- DAP strategy).
-    assert.is_true(ok)
-    assert.is_table(spec)
-    assert.is_nil(spec.strategy)
+    assert.is_false(ok)
+    assert.is_truthy(err:match("No tests found in file to debug"))
   end)
 end)
