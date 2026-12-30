@@ -295,4 +295,21 @@ describe("dap-go configuration", function()
       err:match("dap_go_opts must be, or return, a table; got: nil")
     )
   end)
+
+  it("uses a unique session name for each debug run", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = {},
+    })
+
+    -- Act
+    local first = dap.get_dap_config("/pkg/a", "^TestA$")
+    local second = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: each run should get a distinct name so nvim-dap does not restart
+    -- an active debug session and leave the second run stuck.
+    assert.are_equal(first.name, second.name)
+  end)
 end)
