@@ -368,6 +368,8 @@ describe("manual DAP configuration", function()
       assert.are_same({
         type = "go",
         request = "launch",
+        mode = "test",
+        outputMode = "remote",
         name = first.name,
         program = "/pkg/a",
         cwd = "/pkg/a",
@@ -379,19 +381,54 @@ describe("manual DAP configuration", function()
     end
   )
 
-  it("leaves mode and outputMode unset on launch configs", function()
-    -- Arrange
-    options.setup({
-      dap_mode = "manual",
-      dap_manual_config = { type = "go", request = "launch" },
-    })
+  it(
+    "defaults mode on launch and outputMode when stdoutTo/stderrTo are unset",
+    function()
+      -- Arrange & Act: default launch
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go", request = "launch" },
+      })
+      local defaulted = dap.get_dap_config("/pkg/a", "^TestA$")
 
-    -- Act
-    local result = dap.get_dap_config("/pkg/a", "^TestA$")
+      -- Arrange & Act: explicit values
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          mode = "debug",
+          outputMode = "local",
+        },
+      })
+      local explicit = dap.get_dap_config("/pkg/a", "^TestA$")
 
-    -- Assert
-    -- BUG: mode should default to "test" on launch and outputMode to "remote"
-    assert.is_nil(result.mode)
-    assert.is_nil(result.outputMode)
-  end)
+      -- Arrange & Act: attach request
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go", request = "attach" },
+      })
+      local attach = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Arrange & Act: stdoutTo / stderrTo
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          stdoutTo = "/tmp/out.log",
+        },
+      })
+      local with_stdout = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Assert
+      assert.are_equal("test", defaulted.mode)
+      assert.are_equal("remote", defaulted.outputMode)
+      assert.are_equal("debug", explicit.mode)
+      assert.are_equal("local", explicit.outputMode)
+      assert.is_nil(attach.mode)
+      assert.are_equal("remote", attach.outputMode)
+      assert.is_nil(with_stdout.outputMode)
+    end
+  )
 end)

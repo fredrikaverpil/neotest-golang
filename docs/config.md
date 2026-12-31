@@ -145,6 +145,10 @@ entry in `require("dap").adapters`, unless registered in a `before` hook) and
 `request` (e.g. `"launch"`). The adapter calls the function once per debug run
 and copies the configuration before applying these settings.
 
+- `mode` defaults to `"test"` when `request == "launch"` unless you set it
+  explicitly.
+- `outputMode` defaults to `"remote"` (so Delve forwards test output to
+  Neotest) unless you set `outputMode`, `stdoutTo`, or `stderrTo` explicitly.
 - `program` always points to the directory of the package under test.
 - `cwd` defaults to that directory unless you set it explicitly (working
   directory of the debugged test binary).
