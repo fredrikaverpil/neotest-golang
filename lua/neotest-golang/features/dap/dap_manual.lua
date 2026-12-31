@@ -27,13 +27,67 @@ function M.get_dap_config(test_path, test_name_regex)
   end
 
   dap_manual_config = vim.deepcopy(dap_manual_config)
+
+  if
+    type(dap_manual_config.type) ~= "string" or dap_manual_config.type == ""
+  then
+    logger.error("dap_manual_config.type must be a non-empty string")
+  end
+
+  if
+    type(dap_manual_config.request) ~= "string"
+    or dap_manual_config.request == ""
+  then
+    logger.error("dap_manual_config.request must be a non-empty string")
+  end
+
+  local dap_ok, dap = pcall(require, "dap")
+  if not dap_ok then
+    logger.error(
+      "You must have mfussenegger/nvim-dap installed to use DAP strategy."
+    )
+  end
+
+  if type(dap_manual_config.before) ~= "function" then
+    local adapter = type(dap.adapters) == "table"
+        and dap.adapters[dap_manual_config.type]
+      or nil
+    if type(adapter) ~= "table" and type(adapter) ~= "function" then
+      logger.error(
+        "No valid DAP adapter configured for dap_manual_config.type `"
+          .. dap_manual_config.type
+          .. "` in require('dap').adapters."
+      )
+    end
+  end
+
+  if dap_manual_config.request == "launch" then
+    dap_manual_config.mode = dap_manual_config.mode or "test"
+  end
+  if
+    dap_manual_config.outputMode == nil
+    and dap_manual_config.stdoutTo == nil
+    and dap_manual_config.stderrTo == nil
+  then
+    dap_manual_config.outputMode = "remote"
+  end
+
   dap_manual_config.program = test_path
   dap_manual_config.cwd = dap_manual_config.cwd or test_path
   dap_manual_config.dlvCwd = dap_manual_config.dlvCwd or test_path
 
+  local orig_args = dap_manual_config.args
+  if orig_args ~= nil and type(orig_args) ~= "table" then
+    logger.error(
+      "dap_manual_config.args must be a table (use a function for dap_manual_config instead); got: "
+        .. type(orig_args)
+    )
+  end
+
   if test_name_regex ~= nil then
-    dap_manual_config.args = dap_manual_config.args or {}
-    vim.list_extend(dap_manual_config.args, { "-test.run", test_name_regex })
+    local args = orig_args ~= nil and vim.deepcopy(orig_args) or {}
+    vim.list_extend(args, { "-test.run", test_name_regex })
+    dap_manual_config.args = args
   end
   return dap_manual_config
 end

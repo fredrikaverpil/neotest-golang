@@ -2,14 +2,28 @@ local dap = require("neotest-golang.features.dap")
 local options = require("neotest-golang.options")
 
 describe("manual DAP configuration", function()
+  local orig_dap
+  local fake_dap
+
+  before_each(function()
+    orig_dap = package.loaded["dap"]
+    fake_dap = {
+      adapters = {
+        go = function() end,
+      },
+    }
+    package.loaded["dap"] = fake_dap
+  end)
+
   after_each(function()
+    package.loaded["dap"] = orig_dap
     options.set({ dap_mode = "dap-go", dap_manual_config = {} })
   end)
 
   it(
     "uses a fresh table for each run without mutating the user configuration",
     function()
-      local config = { type = "go", args = { "-test.v" } }
+      local config = { type = "go", request = "launch", args = { "-test.v" } }
       options.setup({ dap_mode = "manual", dap_manual_config = config })
       local a = dap.get_dap_config("/one", "^TestA$")
       dap.setup_debugging("/one")
@@ -20,7 +34,10 @@ describe("manual DAP configuration", function()
       assert.are.same({ "-test.v", "-test.run", "^TestA$" }, a.args)
       assert.are.same({ "-test.v", "-test.run", "^TestB$" }, b.args)
       assert.are.same({ "-test.v" }, all.args)
-      assert.are.same({ type = "go", args = { "-test.v" } }, config)
+      assert.are.same(
+        { type = "go", request = "launch", args = { "-test.v" } },
+        config
+      )
       assert.are.equal("/one", a.cwd)
       assert.are.equal("/two", b.cwd)
       assert.are.equal("/three", all.cwd)
@@ -28,7 +45,7 @@ describe("manual DAP configuration", function()
   )
 
   it("sets cwd and program on a function-provided configuration", function()
-    local config = { type = "go", args = { "-test.v" } }
+    local config = { type = "go", request = "launch", args = { "-test.v" } }
     options.setup({
       dap_mode = "manual",
       dap_manual_config = function()
@@ -40,7 +57,10 @@ describe("manual DAP configuration", function()
     assert.are.equal("/package", result.cwd)
     assert.are.equal("/package", result.program)
     assert.are.same({ "-test.v", "-test.run", "^TestA$" }, result.args)
-    assert.are.same({ type = "go", args = { "-test.v" } }, config)
+    assert.are.same(
+      { type = "go", request = "launch", args = { "-test.v" } },
+      config
+    )
   end)
 
   it("calls the configuration function only once per run", function()
@@ -49,7 +69,7 @@ describe("manual DAP configuration", function()
       dap_mode = "manual",
       dap_manual_config = function()
         calls = calls + 1
-        return { type = "go" }
+        return { type = "go", request = "launch" }
       end,
     })
     local result = dap.get_dap_config("/package", nil)
@@ -65,7 +85,7 @@ describe("manual DAP configuration", function()
       return "value"
     end
     local config = setmetatable({ args = { "-test.v" }, dynamic = dynamic }, {
-      __index = { type = "go" },
+      __index = { type = "go", request = "launch" },
     })
     options.setup({
       dap_mode = "manual",
@@ -81,7 +101,11 @@ describe("manual DAP configuration", function()
   end)
 
   it("isolates nested configuration tables between runs", function()
-    local config = { env = { APP_MODE = "test" } }
+    local config = {
+      type = "go",
+      request = "launch",
+      env = { APP_MODE = "test" },
+    }
     options.setup({ dap_mode = "manual", dap_manual_config = config })
 
     local first = dap.get_dap_config("/one", nil)
@@ -93,7 +117,12 @@ describe("manual DAP configuration", function()
   end)
 
   it("keeps a configured cwd while overriding program", function()
-    local config = { cwd = "/workspace", program = "/original" }
+    local config = {
+      type = "go",
+      request = "launch",
+      cwd = "/workspace",
+      program = "/original",
+    }
     options.setup({ dap_mode = "manual", dap_manual_config = config })
 
     local result = dap.get_dap_config("/package", nil)
@@ -107,7 +136,7 @@ describe("manual DAP configuration", function()
     options.setup({
       dap_mode = "manual",
       dap_manual_config = function()
-        return { cwd = "/workspace" }
+        return { type = "go", request = "launch", cwd = "/workspace" }
       end,
     })
 
@@ -134,7 +163,11 @@ describe("manual DAP configuration", function()
     -- Arrange
     options.setup({
       dap_mode = "manual",
-      dap_manual_config = { name = "Debug go tests", type = "go" },
+      dap_manual_config = {
+        name = "Debug go tests",
+        type = "go",
+        request = "launch",
+      },
     })
 
     -- Act
@@ -151,7 +184,7 @@ describe("manual DAP configuration", function()
     -- Arrange
     options.setup({
       dap_mode = "manual",
-      dap_manual_config = { type = "go" },
+      dap_manual_config = { type = "go", request = "launch" },
     })
 
     -- Act
@@ -170,14 +203,18 @@ describe("manual DAP configuration", function()
       -- Arrange
       options.setup({
         dap_mode = "manual",
-        dap_manual_config = { type = "go" },
+        dap_manual_config = { type = "go", request = "launch" },
       })
 
       -- Act
       local defaulted = dap.get_dap_config("/pkg/nested", "^TestNested$")
       options.setup({
         dap_mode = "manual",
-        dap_manual_config = { type = "go", dlvCwd = "/custom/cwd" },
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          dlvCwd = "/custom/cwd",
+        },
       })
       local explicit = dap.get_dap_config("/pkg/nested", "^TestNested$")
 
@@ -186,4 +223,226 @@ describe("manual DAP configuration", function()
       assert.are_equal("/custom/cwd", explicit.dlvCwd)
     end
   )
+
+  it("errors on missing, empty, or non-string type", function()
+    for _, bad_config in ipairs({
+      {},
+      { request = "launch" },
+      { type = "", request = "launch" },
+      { type = 123, request = "launch" },
+    }) do
+      -- Arrange
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = bad_config,
+      })
+
+      -- Act & Assert
+      assert.has_error(function()
+        dap.get_dap_config("/pkg/a", "^TestA$")
+      end, "dap_manual_config.type must be a non-empty string")
+    end
+  end)
+
+  it("errors on missing, empty, or non-string request", function()
+    for _, bad_config in ipairs({
+      { type = "go" },
+      { type = "go", request = "" },
+      { type = "go", request = true },
+    }) do
+      -- Arrange
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = bad_config,
+      })
+
+      -- Act & Assert
+      assert.has_error(function()
+        dap.get_dap_config("/pkg/a", "^TestA$")
+      end, "dap_manual_config.request must be a non-empty string")
+    end
+  end)
+
+  it("errors when nvim-dap is not installed", function()
+    -- Arrange
+    local orig_preload = package.preload["dap"]
+    package.loaded["dap"] = nil
+    package.preload["dap"] = function()
+      error("module 'dap' not found")
+    end
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go", request = "launch" },
+    })
+
+    -- Act & Assert
+    local ok, err = pcall(function()
+      dap.get_dap_config("/pkg/a", "^TestA$")
+    end)
+    package.preload["dap"] = orig_preload
+    assert.is_false(ok)
+    assert.is_truthy(
+      tostring(err):find(
+        "You must have mfussenegger/nvim-dap installed to use DAP strategy.",
+        1,
+        true
+      )
+    )
+  end)
+
+  it("errors when dap adapter for config type is missing or invalid", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "delve", request = "launch" },
+    })
+
+    -- Act & Assert
+    assert.has_error(
+      function()
+        dap.get_dap_config("/pkg/a", "^TestA$")
+      end,
+      "No valid DAP adapter configured for dap_manual_config.type `delve` in require('dap').adapters."
+    )
+
+    -- Arrange
+    fake_dap.adapters.go = true
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go", request = "launch" },
+    })
+
+    -- Act & Assert
+    assert.has_error(
+      function()
+        dap.get_dap_config("/pkg/a", "^TestA$")
+      end,
+      "No valid DAP adapter configured for dap_manual_config.type `go` in require('dap').adapters."
+    )
+  end)
+
+  it("skips eager adapter check when before hook is a function", function()
+    -- Arrange
+    local before = function()
+      fake_dap.adapters.delve = { type = "server", port = 38697 }
+    end
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = {
+        type = "delve",
+        request = "launch",
+        before = before,
+      },
+    })
+
+    -- Act
+    local result = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    assert.are_equal("delve", result.type)
+    assert.are_equal(before, result.before)
+  end)
+
+  it(
+    "defaults mode on launch and outputMode when stdoutTo/stderrTo are unset",
+    function()
+      -- Arrange & Act: default launch
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go", request = "launch" },
+      })
+      local defaulted = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Arrange & Act: explicit values
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          mode = "debug",
+          outputMode = "local",
+        },
+      })
+      local explicit = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Arrange & Act: attach request
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go", request = "attach" },
+      })
+      local attach = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Arrange & Act: stdoutTo / stderrTo
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          stdoutTo = "/tmp/out.log",
+        },
+      })
+      local with_stdout = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Assert
+      assert.are_equal("test", defaulted.mode)
+      assert.are_equal("remote", defaulted.outputMode)
+      assert.are_equal("debug", explicit.mode)
+      assert.are_equal("local", explicit.outputMode)
+      assert.is_nil(attach.mode)
+      assert.are_equal("remote", attach.outputMode)
+      assert.is_nil(with_stdout.outputMode)
+    end
+  )
+
+  it("errors on non-table args regardless of regex", function()
+    for _, case in ipairs({
+      {
+        val = function()
+          return { "-test.v" }
+        end,
+        got = "function",
+      },
+      { val = "-test.v", got = "string" },
+    }) do
+      -- Arrange
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          args = case.val,
+        },
+      })
+
+      -- Act & Assert
+      local expected = "dap_manual_config.args must be a table (use a function for dap_manual_config instead); got: "
+        .. case.got
+      assert.has_error(function()
+        dap.get_dap_config("/pkg/a", nil)
+      end, expected)
+      assert.has_error(function()
+        dap.get_dap_config("/pkg/a", "^TestA$")
+      end, expected)
+    end
+  end)
+
+  it("falls back to default name for non-string or empty name", function()
+    for _, bad_name in ipairs({ true, 123, {}, "" }) do
+      -- Arrange
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          name = bad_name,
+        },
+      })
+
+      -- Act
+      local result = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Assert
+      assert.is_truthy(result.name:match("^Neotest%-golang #%d+$"))
+    end
+  end)
 end)

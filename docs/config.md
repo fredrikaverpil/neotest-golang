@@ -140,16 +140,23 @@ the duration of the debug run and restores it afterwards. If
 Default value: `{}`
 
 When `dap_mode == "manual"`, provide a configuration table or a function
-that returns one. The adapter calls the function once per debug run and
-copies the configuration before applying these settings.
+that returns one. The configuration must define `type` (matching a registered
+entry in `require("dap").adapters`, unless registered in a `before` hook) and
+`request` (e.g. `"launch"`). The adapter calls the function once per debug run
+and copies the configuration before applying these settings.
 
+- `mode` defaults to `"test"` when `request == "launch"` unless you set it
+  explicitly.
+- `outputMode` defaults to `"remote"` (so Delve forwards test output to
+  Neotest) unless you set `outputMode`, `stdoutTo`, or `stderrTo` explicitly.
 - `program` always points to the directory of the package under test.
 - `cwd` defaults to that directory unless you set it explicitly (working
   directory of the debugged test binary).
 - `dlvCwd` defaults to that directory unless you set it explicitly (working
   directory where Delve builds the test binary).
-- `args` keeps your existing arguments. When you select a test, the adapter
-  appends `-test.run` and the test name pattern for that run only.
+- `args` keeps your existing arguments (must be a table; use a function for
+  `dap_manual_config` if you need dynamic arguments). When you select a test,
+  the adapter appends `-test.run` and the test name pattern for that run only.
 
 ### `env`
 
