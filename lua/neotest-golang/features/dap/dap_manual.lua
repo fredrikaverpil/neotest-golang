@@ -106,46 +106,17 @@ function M.get_dap_config(test_path, test_name_regex)
   dap_manual_config.dlvCwd = dap_manual_config.dlvCwd or test_path
 
   local orig_args = dap_manual_config.args
-  if
-    orig_args ~= nil
-    and type(orig_args) ~= "table"
-    and type(orig_args) ~= "function"
-  then
+  if orig_args ~= nil and type(orig_args) ~= "table" then
     logger.error(
-      "dap_manual_config.args must be a table or function; got: "
+      "dap_manual_config.args must be a table (use a function for dap_manual_config instead); got: "
         .. type(orig_args)
     )
   end
 
   if test_name_regex ~= nil then
-    if type(orig_args) == "function" then
-      dap_manual_config.args = function(...)
-        local resolved = orig_args(...)
-        if resolved == nil then
-          return { "-test.run", test_name_regex }
-        end
-        if dap.ABORT ~= nil and resolved == dap.ABORT then
-          logger.error(
-            "dap_manual_config.args returned dap.ABORT, which is not supported under Neotest."
-          )
-        end
-        if type(resolved) ~= "table" then
-          logger.error(
-            "dap_manual_config.args function must return a table or nil; got: "
-              .. type(resolved)
-          )
-        end
-        local args_copy = vim.deepcopy(resolved)
-        vim.list_extend(args_copy, { "-test.run", test_name_regex })
-        return args_copy
-      end
-    elseif type(orig_args) == "table" then
-      local args_copy = vim.deepcopy(orig_args)
-      vim.list_extend(args_copy, { "-test.run", test_name_regex })
-      dap_manual_config.args = args_copy
-    else
-      dap_manual_config.args = { "-test.run", test_name_regex }
-    end
+    local args = orig_args ~= nil and vim.deepcopy(orig_args) or {}
+    vim.list_extend(args, { "-test.run", test_name_regex })
+    dap_manual_config.args = args
   end
   return dap_manual_config
 end
