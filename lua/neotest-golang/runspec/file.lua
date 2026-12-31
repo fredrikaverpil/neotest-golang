@@ -15,6 +15,10 @@ local M = {}
 --- @return neotest.RunSpec|nil Runspec for executing tests in the file
 function M.build(pos, tree, strategy)
   if vim.tbl_isempty(tree:children()) then
+    if strategy == "dap" then
+      logger.error("No tests found in file to debug.")
+      return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
+    end
     logger.warn("No tests found in file", true)
     return M.return_skipped(pos)
   end

@@ -80,8 +80,16 @@ end
 --- 3. Use the relative path from the go.mod file to pos.path as the test pattern.
 --- @param pos neotest.Position Position data for the directory
 --- @param tree neotest.Tree Neotest tree containing test structure
+--- @param strategy string|nil Strategy to use (e.g., "dap" for debugging)
 --- @return neotest.RunSpec|nil Runspec for executing tests in the directory
-function M.build(pos, tree)
+function M.build(pos, tree, strategy)
+  if strategy == "dap" then
+    logger.error(
+      "Debugging a directory is not supported; debug a test file or individual test instead."
+    )
+    return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
+  end
+
   local go_mod_filepath = lib.find.file_upwards("go.mod", pos.path)
   if go_mod_filepath == nil then
     logger.error(
