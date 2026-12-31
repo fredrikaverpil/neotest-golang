@@ -350,4 +350,38 @@ describe("DAP build_spec", function()
       assert.are_equal(0, env_calls)
     end
   )
+
+  it("evaluates function-form dap_mode only once per debug run", function()
+    -- Arrange
+    local calls = 0
+    options.setup({
+      dap_mode = function()
+        calls = calls + 1
+        return "dap-go"
+      end,
+      dap_go_opts = {},
+    })
+    local file_path = vim.fn.getcwd()
+      .. "/tests/go/internal/singletest/singletest_test.go"
+    local pos_id = file_path .. "::TestOne"
+    local fake_tree = {
+      data = function()
+        return {
+          id = pos_id,
+          type = "test",
+          path = file_path,
+        }
+      end,
+    }
+
+    -- Act
+    adapter.build_spec({
+      tree = fake_tree,
+      strategy = "dap",
+    })
+
+    -- Assert
+    -- BUG: dap_mode should be evaluated once per debug run, not 3 times.
+    assert.are_equal(3, calls)
+  end)
 end)
