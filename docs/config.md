@@ -140,8 +140,10 @@ the duration of the debug run and restores it afterwards. If
 Default value: `{}`
 
 When `dap_mode == "manual"`, provide a configuration table or a function
-that returns one. The adapter calls the function once per debug run and
-copies the configuration before applying these settings.
+that returns one. The configuration must define `type` (matching a registered
+entry in `require("dap").adapters`, unless registered in a `before` hook) and
+`request` (e.g. `"launch"`). The adapter calls the function once per debug run
+and copies the configuration before applying these settings.
 
 - `program` always points to the directory of the package under test.
 - `cwd` defaults to that directory unless you set it explicitly (working

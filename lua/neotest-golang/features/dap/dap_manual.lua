@@ -5,6 +5,35 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
+---Deep-copy a config table and materialize table-backed __index chains so
+---inherited fields survive Neotest's vim.tbl_extend and are never mutated.
+---@param config table
+---@return table
+local function copy_config(config)
+  local copy = vim.deepcopy(config)
+  local visited = { [config] = true }
+  local mt = getmetatable(config)
+  local materialized = false
+  while type(mt) == "table" and type(mt.__index) == "table" do
+    local index = mt.__index
+    if visited[index] then
+      break
+    end
+    visited[index] = true
+    materialized = true
+    for k, v in pairs(index) do
+      if rawget(copy, k) == nil then
+        copy[k] = vim.deepcopy(v)
+      end
+    end
+    mt = getmetatable(index)
+  end
+  if materialized then
+    setmetatable(copy, nil)
+  end
+  return copy
+end
+
 ---Manual configurations need no global debugger setup.
 ---@param cwd string
 function M.setup_debugging(cwd) end
@@ -26,7 +55,41 @@ function M.get_dap_config(test_path, test_name_regex)
     )
   end
 
-  dap_manual_config = vim.deepcopy(dap_manual_config)
+  dap_manual_config = copy_config(dap_manual_config)
+
+  if
+    type(dap_manual_config.type) ~= "string" or dap_manual_config.type == ""
+  then
+    logger.error("dap_manual_config.type must be a non-empty string")
+  end
+
+  if
+    type(dap_manual_config.request) ~= "string"
+    or dap_manual_config.request == ""
+  then
+    logger.error("dap_manual_config.request must be a non-empty string")
+  end
+
+  local dap_ok, dap = pcall(require, "dap")
+  if not dap_ok then
+    logger.error(
+      "You must have mfussenegger/nvim-dap installed to use DAP strategy."
+    )
+  end
+
+  if type(dap_manual_config.before) ~= "function" then
+    local adapter = type(dap.adapters) == "table"
+        and dap.adapters[dap_manual_config.type]
+      or nil
+    if type(adapter) ~= "table" and type(adapter) ~= "function" then
+      logger.error(
+        "No valid DAP adapter configured for dap_manual_config.type `"
+          .. dap_manual_config.type
+          .. "` in require('dap').adapters."
+      )
+    end
+  end
+
   dap_manual_config.program = test_path
   dap_manual_config.cwd = dap_manual_config.cwd or test_path
   dap_manual_config.dlvCwd = dap_manual_config.dlvCwd or test_path
