@@ -1,4 +1,7 @@
 local _ = require("plenary")
+local adapter = require("neotest-golang")
+local file = require("neotest-golang.lib.file")
+local nio = require("nio")
 local options = require("neotest-golang.options")
 local results_finalize = require("neotest-golang.results_finalize")
 
@@ -40,4 +43,76 @@ describe("results_finalize.test_results", function()
       assert.are_same({ [pos_id] = { status = "skipped" } }, got)
     end)
   end
+end)
+
+describe("Adapter.results", function()
+  it("preserves output file contents when DAP is active", function()
+    nio.tests.with_async_context(function()
+      -- Arrange
+      local output_path = vim.fn.tempname()
+      local expected_lines = {
+        "=== RUN   TestExample",
+        "--- PASS: TestExample (0.00s)",
+      }
+      file.write_lines_async(output_path, expected_lines)
+
+      local pos_id = "/path/to/file_test.go::TestExample"
+      local spec = {
+        context = {
+          pos_id = pos_id,
+          golist_data = {},
+          is_dap_active = true,
+          stop_filestream = function() end,
+        },
+      }
+      local result = { code = 0, output = output_path }
+      local tree = {
+        data = function()
+          return { id = pos_id, type = "test" }
+        end,
+      }
+
+      -- Act
+      local got = adapter.results(spec, result, tree)
+      local lines = file.read_lines_async(output_path)
+      assert(vim.uv.fs_unlink(output_path))
+
+      -- Assert
+      assert.are_same({ [pos_id] = { status = "skipped" } }, got)
+      assert.are_same(expected_lines, lines)
+    end)
+  end)
+
+  it("blanks output file contents for non-DAP runs", function()
+    nio.tests.with_async_context(function()
+      -- Arrange
+      local output_path = vim.fn.tempname()
+      file.write_lines_async(output_path, { '{"Action":"run"}' })
+
+      local pos_id = "/path/to/file_test.go"
+      local spec = {
+        context = {
+          pos_id = pos_id,
+          golist_data = {},
+          skipped = true,
+          stop_filestream = function() end,
+        },
+      }
+      local result = { code = 0, output = output_path }
+      local tree = {
+        data = function()
+          return { id = pos_id, type = "file" }
+        end,
+      }
+
+      -- Act
+      local got = adapter.results(spec, result, tree)
+      local lines = file.read_lines_async(output_path)
+      assert(vim.uv.fs_unlink(output_path))
+
+      -- Assert
+      assert.are_same({ [pos_id] = { status = "skipped" } }, got)
+      assert.are_same({}, lines)
+    end)
+  end)
 end)
