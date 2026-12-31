@@ -543,4 +543,31 @@ describe("manual DAP configuration", function()
       dap.get_dap_config("/pkg/a", "^TestA$")
     end, "dap_manual_config.args must be a table or function; got: string")
   end)
+
+  it("crashes on boolean/table name and keeps empty name", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go", request = "launch", name = true },
+    })
+
+    -- Act & Assert
+    -- BUG: non-string name should fall back to "Neotest-golang"
+    assert.has_error(function()
+      dap.get_dap_config("/pkg/a", "^TestA$")
+    end)
+
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go", request = "launch", name = "" },
+    })
+
+    -- Act
+    local empty_name = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: empty string name should fall back to "Neotest-golang"
+    assert.is_truthy(empty_name.name:match("^ #%d+$"))
+  end)
 end)
