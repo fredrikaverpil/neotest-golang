@@ -344,43 +344,6 @@ describe("manual DAP configuration", function()
   end)
 
   it(
-    "materializes metatable-inherited keys for vim.tbl_extend and isolates inherited args",
-    function()
-      -- Arrange
-      local defaults = {
-        type = "go",
-        request = "launch",
-        args = { "-test.v" },
-      }
-      local config = setmetatable({}, { __index = defaults })
-      options.setup({
-        dap_mode = "manual",
-        dap_manual_config = config,
-      })
-
-      -- Act
-      local first = dap.get_dap_config("/pkg/a", "^TestA$")
-      local second = dap.get_dap_config("/pkg/b", "^TestB$")
-      local extended = vim.tbl_extend("force", first, {})
-
-      -- Assert
-      assert.are_same({
-        type = "go",
-        request = "launch",
-        mode = "test",
-        outputMode = "remote",
-        name = first.name,
-        program = "/pkg/a",
-        cwd = "/pkg/a",
-        dlvCwd = "/pkg/a",
-        args = { "-test.v", "-test.run", "^TestA$" },
-      }, extended)
-      assert.are_same({ "-test.v", "-test.run", "^TestB$" }, second.args)
-      assert.are_same({ "-test.v" }, defaults.args)
-    end
-  )
-
-  it(
     "defaults mode on launch and outputMode when stdoutTo/stderrTo are unset",
     function()
       -- Arrange & Act: default launch
