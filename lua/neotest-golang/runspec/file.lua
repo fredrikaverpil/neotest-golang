@@ -84,6 +84,13 @@ function M.build(pos, tree, strategy)
 
   local runspec_strategy = nil
   if strategy == "dap" then
+    if regexp == nil then
+      logger.error(
+        "No runnable Go test functions found in file to debug. "
+          .. "Try debugging an individual test or the suite runner file instead."
+      )
+      return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
+    end
     dap.assert_dap_prerequisites()
     runspec_strategy = dap.get_dap_config(pos_path_folderpath, regexp)
     logger.debug("DAP strategy used: " .. vim.inspect(runspec_strategy))

@@ -107,16 +107,18 @@ describe("DAP build_spec", function()
       }
 
       -- Act
-      local ok, spec = pcall(adapter.build_spec, {
+      local ok, err = pcall(adapter.build_spec, {
         tree = fake_tree,
         strategy = "dap",
       })
 
       -- Assert
-      -- BUG: should error clearly instead of silently building a DAP config
-      -- with args = nil that debugs the whole package.
-      assert.is_true(ok)
-      assert.is_nil(spec.strategy.args)
+      assert.is_false(ok)
+      assert.is_truthy(
+        err:match(
+          "No runnable Go test functions found in file to debug%. Try debugging an individual test or the suite runner file instead%."
+        )
+      )
     end
   )
 end)
