@@ -2,7 +2,22 @@ local dap = require("neotest-golang.features.dap")
 local options = require("neotest-golang.options")
 
 describe("manual DAP configuration", function()
+  local orig_dap
+  local fake_dap
+
+  before_each(function()
+    orig_dap = package.loaded["dap"]
+    fake_dap = {
+      ABORT = {},
+      adapters = {
+        go = function() end,
+      },
+    }
+    package.loaded["dap"] = fake_dap
+  end)
+
   after_each(function()
+    package.loaded["dap"] = orig_dap
     options.set({ dap_mode = "dap-go", dap_manual_config = {} })
   end)
 
@@ -184,6 +199,93 @@ describe("manual DAP configuration", function()
       -- Assert
       assert.are_equal("/pkg/nested", defaulted.dlvCwd)
       assert.are_equal("/custom/cwd", explicit.dlvCwd)
+    end
+  )
+
+  it("allows missing type", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { request = "launch" },
+    })
+
+    -- Act
+    local result = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: should error when dap_manual_config.type is missing or empty
+    assert.is_nil(result.type)
+  end)
+
+  it("allows missing request", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go" },
+    })
+
+    -- Act
+    local result = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: should error when dap_manual_config.request is missing or empty
+    assert.is_nil(result.request)
+  end)
+
+  it("allows unregistered or invalid dap adapter for config type", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "delve", request = "launch" },
+    })
+
+    -- Act
+    local missing = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: should error when require("dap").adapters[config.type] is missing
+    assert.are_equal("delve", missing.type)
+
+    -- Arrange
+    fake_dap.adapters.go = true
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go", request = "launch" },
+    })
+
+    -- Act
+    local invalid = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: should error when require("dap").adapters[config.type] is not a table or function
+    assert.are_equal("go", invalid.type)
+  end)
+
+  it(
+    "drops metatable-inherited keys on vim.tbl_extend and mutates inherited args",
+    function()
+      -- Arrange
+      local defaults = {
+        type = "go",
+        request = "launch",
+        args = { "-test.v" },
+      }
+      local config = setmetatable({}, { __index = defaults })
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = config,
+      })
+
+      -- Act
+      local result = dap.get_dap_config("/pkg/a", "^TestA$")
+      local extended = vim.tbl_extend("force", result, {})
+
+      -- Assert
+      -- BUG: inherited keys should be materialized so Neotest's vim.tbl_extend keeps them
+      assert.is_nil(extended.type)
+      assert.is_nil(extended.request)
+      -- BUG: defaults.args should remain { "-test.v" } without mutation
+      assert.are_same({ "-test.v", "-test.run", "^TestA$" }, defaults.args)
     end
   )
 end)
