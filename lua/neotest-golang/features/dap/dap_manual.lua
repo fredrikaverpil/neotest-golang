@@ -29,6 +29,7 @@ function M.get_dap_config(test_path, test_name_regex)
   dap_manual_config = vim.deepcopy(dap_manual_config)
   dap_manual_config.program = test_path
   dap_manual_config.cwd = dap_manual_config.cwd or test_path
+  dap_manual_config.dlvCwd = dap_manual_config.dlvCwd or test_path
 
   if test_name_regex ~= nil then
     dap_manual_config.args = dap_manual_config.args or {}
