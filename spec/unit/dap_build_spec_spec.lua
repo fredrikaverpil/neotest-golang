@@ -184,11 +184,9 @@ describe("DAP build_spec", function()
       assert.are_equal(dir_path, spec.cwd)
       assert.are_same({ FOO = "bar" }, spec.env)
       assert.are_same({ "-test.run", "^TestOne$" }, spec.strategy.args)
-      -- BUG: DAP should branch before calling golist_data, building test_cmd,
-      -- or starting a stream, so all counts should be 0 and command/stream nil.
-      assert.are_same({ golist = 1, test_cmd = 1, stream = 1 }, calls)
-      assert.is_table(spec.command)
-      assert.is_function(spec.stream)
+      assert.are_same({ golist = 0, test_cmd = 0, stream = 0 }, calls)
+      assert.is_nil(spec.command)
+      assert.is_nil(spec.stream)
     end
   )
 
@@ -258,11 +256,9 @@ describe("DAP build_spec", function()
         { "-test.run", "^(^TestOne$|^TestTwo$|^TestThree$)$" },
         spec.strategy.args
       )
-      -- BUG: DAP should branch before calling golist_data, building test_cmd,
-      -- or starting a stream, so all counts should be 0 and command/stream nil.
-      assert.are_same({ golist = 1, test_cmd = 1, stream = 1 }, calls)
-      assert.is_table(spec.command)
-      assert.is_function(spec.stream)
+      assert.are_same({ golist = 0, test_cmd = 0, stream = 0 }, calls)
+      assert.is_nil(spec.command)
+      assert.is_nil(spec.stream)
     end
   )
 
@@ -298,11 +294,60 @@ describe("DAP build_spec", function()
       vim.env.CGO_ENABLED = orig_cgo
 
       -- Assert
-      -- BUG: DAP should succeed without invoking go test -race CGO validation.
+      assert.is_true(ok)
+      assert.is_true(result.context.is_dap_active)
+      assert.is_nil(result.command)
+      assert.is_nil(result.stream)
+    end
+  )
+
+  it(
+    "does not invoke function-form env when file-level DAP validation fails",
+    function()
+      -- Arrange
+      local env_calls = 0
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+        env = function()
+          env_calls = env_calls + 1
+          return { FOO = "bar" }
+        end,
+      })
+      local file_path = vim.fn.getcwd()
+        .. "/tests/go/internal/notests/notest.go"
+      local fake_tree = {
+        data = function()
+          return {
+            id = file_path,
+            type = "file",
+            path = file_path,
+          }
+        end,
+        children = function()
+          return {
+            {
+              data = function()
+                return {
+                  id = file_path .. "::SuiteMethod",
+                  type = "test",
+                  path = file_path,
+                }
+              end,
+            },
+          }
+        end,
+      }
+
+      -- Act
+      local ok = pcall(adapter.build_spec, {
+        tree = fake_tree,
+        strategy = "dap",
+      })
+
+      -- Assert
       assert.is_false(ok)
-      assert.is_truthy(
-        tostring(result):match("The %-race flag requires CGO to be enabled")
-      )
+      assert.are_equal(0, env_calls)
     end
   )
 end)
