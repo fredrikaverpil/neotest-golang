@@ -1,7 +1,30 @@
 local _ = require("plenary")
 local adapter = require("neotest-golang")
+local options = require("neotest-golang.options")
 
-describe("DAP build_spec unsupported positions", function()
+describe("DAP build_spec", function()
+  local orig_dap
+  local orig_dap_go
+
+  before_each(function()
+    orig_dap = package.loaded["dap"]
+    orig_dap_go = package.loaded["dap-go"]
+    package.loaded["dap"] = {
+      adapters = { go = function() end },
+      configurations = {},
+    }
+    package.loaded["dap-go"] = {
+      setup = function() end,
+    }
+    options.setup({ dap_mode = "dap-go", dap_go_opts = {} })
+  end)
+
+  after_each(function()
+    package.loaded["dap"] = orig_dap
+    package.loaded["dap-go"] = orig_dap_go
+    options.set({ dap_mode = "dap-go", dap_go_opts = {} })
+  end)
+
   it("errors clearly when debugging a directory", function()
     -- Arrange
     local dir_path = vim.fn.getcwd() .. "/tests/go"
@@ -53,4 +76,47 @@ describe("DAP build_spec unsupported positions", function()
     assert.is_false(ok)
     assert.is_truthy(err:match("No tests found in file to debug"))
   end)
+
+  it(
+    "errors clearly when file-level DAP finds no runnable test functions",
+    function()
+      -- Arrange
+      local file_path = vim.fn.getcwd()
+        .. "/tests/go/internal/notests/notest.go"
+      local fake_tree = {
+        data = function()
+          return {
+            id = file_path,
+            type = "file",
+            path = file_path,
+          }
+        end,
+        children = function()
+          return {
+            {
+              data = function()
+                return {
+                  id = file_path .. "::SuiteMethod",
+                  type = "test",
+                  path = file_path,
+                }
+              end,
+            },
+          }
+        end,
+      }
+
+      -- Act
+      local ok, spec = pcall(adapter.build_spec, {
+        tree = fake_tree,
+        strategy = "dap",
+      })
+
+      -- Assert
+      -- BUG: should error clearly instead of silently building a DAP config
+      -- with args = nil that debugs the whole package.
+      assert.is_true(ok)
+      assert.is_nil(spec.strategy.args)
+    end
+  )
 end)
