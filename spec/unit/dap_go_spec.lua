@@ -313,4 +313,198 @@ describe("dap-go configuration", function()
     assert.is_truthy(second.name:match("^Neotest%-golang #%d+$"))
     assert.are_not_equal(first.name, second.name)
   end)
+
+  it("sets dlvCwd to test_path instead of mutating delve.cwd", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = { delve = { cwd = "nested" } },
+    })
+
+    -- Act
+    local res = dap.get_dap_config("/pkg/nested", "^TestNested$")
+
+    -- Assert
+    -- BUG: res.dlvCwd should be "/pkg/nested", get_dap_config should not call setup,
+    -- and before() should pass user delve.cwd unchanged to dap-go.setup
+    assert.is_nil(res.dlvCwd)
+    assert.is_nil(res.before)
+    assert.are_same({ delve = { cwd = "/pkg/nested" } }, setup_calls[1])
+  end)
+
+  it(
+    "preserves a pre-existing dap.adapters.go when dap_go_opts is empty",
+    function()
+      -- Arrange
+      local user_adapter = function() end
+      local fake_dap = {
+        listeners = listeners,
+        adapters = { go = user_adapter },
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          fake_dap.adapters.go = function() end
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = {},
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Assert
+      -- BUG: should not call dap-go.setup() or overwrite user_adapter
+      assert.are_equal(1, #setup_calls)
+      assert.are_not_equal(user_adapter, fake_dap.adapters.go)
+      assert.is_nil(res.before)
+    end
+  )
+
+  it(
+    "restores user adapter after custom dap_go_opts and reapplies on run_last",
+    function()
+      -- Arrange
+      local user_adapter = function() end
+      local fake_dap = {
+        listeners = listeners,
+        adapters = { go = user_adapter },
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          fake_dap.adapters.go = function() end
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = { delve = { build_flags = "-tags=integration" } },
+      })
+
+      -- Act
+      local res = dap.get_dap_config("/pkg/a", "^TestA$")
+      res.after()
+
+      -- Assert
+      -- BUG: before() should install custom adapter, after() should restore user_adapter
+      -- directly, and a second before()/after() (run_last) should reapply and restore it
+      assert.are_equal(2, #setup_calls)
+      assert.are_not_equal(user_adapter, fake_dap.adapters.go)
+    end
+  )
+
+  it(
+    "does not leak custom dap_go_opts into a later run with empty opts",
+    function()
+      -- Arrange
+      local fake_dap = {
+        listeners = listeners,
+        adapters = {},
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          fake_dap.adapters.go = function() end
+        end,
+      }
+      local current_opts = { delve = { path = "/custom/dlv" } }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = function()
+          return current_opts
+        end,
+      })
+
+      -- Act
+      local res1 = dap.get_dap_config("/pkg/a", "^TestA$")
+      res1.after()
+      current_opts = {}
+      local res2 = dap.get_dap_config("/pkg/b", "^TestB$")
+      res2.after()
+
+      -- Assert
+      -- BUG: before() should apply custom opts for run 1 and reset to {} for run 2
+      assert.are_equal(4, #setup_calls)
+      assert.are_same(
+        { delve = { path = "/custom/dlv", cwd = "/pkg/a" } },
+        setup_calls[1]
+      )
+      assert.are_same({ delve = { cwd = "/pkg/b" } }, setup_calls[3])
+    end
+  )
+
+  it(
+    "restores user adapter across overlapping runs ending in either order",
+    function()
+      -- Arrange
+      local user_adapter = function() end
+      local fake_dap = {
+        listeners = listeners,
+        adapters = { go = user_adapter },
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function(opts)
+          table.insert(setup_calls, vim.deepcopy(opts))
+          fake_dap.adapters.go = function() end
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = { delve = { build_flags = "-tags=a" } },
+      })
+
+      -- Act
+      local res1 = dap.get_dap_config("/pkg/a", "^TestA$")
+      local res2 = dap.get_dap_config("/pkg/b", "^TestB$")
+      res1.after()
+      res2.after()
+
+      -- Assert
+      -- BUG: user_adapter should be restored after overlapping runs finish
+      assert.are_not_equal(user_adapter, fake_dap.adapters.go)
+    end
+  )
+
+  it(
+    "restores user adapter if dap-go.setup throws after replacing it",
+    function()
+      -- Arrange
+      local user_adapter = function() end
+      local fake_dap = {
+        listeners = listeners,
+        adapters = { go = user_adapter },
+        configurations = {},
+      }
+      package.loaded["dap"] = fake_dap
+      package.loaded["dap-go"] = {
+        setup = function()
+          fake_dap.adapters.go = function() end
+          error("boom")
+        end,
+      }
+      options.setup({
+        dap_mode = "dap-go",
+        dap_go_opts = { delve = { build_flags = "-tags=a" } },
+      })
+
+      -- Act
+      local ok, err = pcall(dap.get_dap_config, "/pkg/a", nil)
+
+      -- Assert
+      -- BUG: failure should happen in before() and restore user_adapter
+      assert.is_false(ok)
+      assert.is_truthy(err:match("boom"))
+      assert.are_not_equal(user_adapter, fake_dap.adapters.go)
+    end
+  )
 end)

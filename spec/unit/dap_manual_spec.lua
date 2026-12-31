@@ -163,4 +163,28 @@ describe("manual DAP configuration", function()
     assert.is_truthy(second.name:match("^Neotest%-golang #%d+$"))
     assert.are_not_equal(first.name, second.name)
   end)
+
+  it(
+    "defaults dlvCwd to test_path while preserving an explicit dlvCwd",
+    function()
+      -- Arrange
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go" },
+      })
+
+      -- Act
+      local defaulted = dap.get_dap_config("/pkg/nested", "^TestNested$")
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go", dlvCwd = "/custom/cwd" },
+      })
+      local explicit = dap.get_dap_config("/pkg/nested", "^TestNested$")
+
+      -- Assert
+      -- BUG: defaulted.dlvCwd should be "/pkg/nested"
+      assert.is_nil(defaulted.dlvCwd)
+      assert.are_equal("/custom/cwd", explicit.dlvCwd)
+    end
+  )
 end)
