@@ -29,9 +29,7 @@ describe("results_finalize.test_results", function()
       local spec = {
         context = {
           pos_id = pos_id,
-          golist_data = {},
           skipped = true,
-          stop_filestream = function() end,
         },
       }
       local result = { code = 0 }
@@ -54,18 +52,14 @@ describe("results_finalize.test_results", function()
       name = "DAP run",
       context = {
         pos_id = "/path/to/file_test.go::TestDebug",
-        golist_data = {},
         is_dap_active = true,
-        stop_filestream = function() end,
       },
     },
     {
       name = "skipped run",
       context = {
         pos_id = "/path/to/empty_test.go",
-        golist_data = {},
         skipped = true,
-        stop_filestream = function() end,
       },
     },
   }
@@ -91,9 +85,7 @@ describe("results_finalize.test_results", function()
 
       -- Assert
       assert.are_same({ [case.context.pos_id] = { status = "skipped" } }, got)
-      -- BUG: early returns should preserve cached_results (other_results)
-      -- instead of draining them via transfer_cached_results().
-      assert.are_same({}, remaining)
+      assert.are_same(other_results, remaining)
     end)
   end
 end)
@@ -113,9 +105,7 @@ describe("Adapter.results", function()
       local spec = {
         context = {
           pos_id = pos_id,
-          golist_data = {},
           is_dap_active = true,
-          stop_filestream = function() end,
         },
       }
       local result = { code = 0, output = output_path }
@@ -146,9 +136,7 @@ describe("Adapter.results", function()
       local spec = {
         context = {
           pos_id = pos_id,
-          golist_data = {},
           skipped = true,
-          stop_filestream = function() end,
         },
       }
       local result = { code = 0, output = output_path }
