@@ -56,9 +56,11 @@ function M.get_dap_config(test_path, test_name_regex)
   local dap_config = dap_impl.get_dap_config(test_path, test_name_regex)
   if dap_config ~= nil then
     session_counter = session_counter + 1
-    dap_config.name = (dap_config.name or "Neotest-golang")
-      .. " #"
-      .. session_counter
+    local base_name = type(dap_config.name) == "string"
+        and dap_config.name ~= ""
+        and dap_config.name
+      or "Neotest-golang"
+    dap_config.name = base_name .. " #" .. session_counter
   end
   return dap_config
 end
