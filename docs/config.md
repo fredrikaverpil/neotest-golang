@@ -154,8 +154,10 @@ and copies the configuration before applying these settings.
   directory of the debugged test binary).
 - `dlvCwd` defaults to that directory unless you set it explicitly (working
   directory where Delve builds the test binary).
-- `args` keeps your existing arguments. When you select a test, the adapter
-  appends `-test.run` and the test name pattern for that run only.
+- `args` keeps your existing arguments (table or function returning a table or
+  `nil`; coroutines and `dap.ABORT` are not supported under Neotest). When you
+  select a test, the adapter appends `-test.run` and the test name pattern for
+  that run only.
 
 ### `env`
 

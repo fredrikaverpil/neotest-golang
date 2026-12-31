@@ -432,27 +432,99 @@ describe("manual DAP configuration", function()
     end
   )
 
-  it("crashes on function-valued args when test_name_regex is set", function()
-    -- Arrange
-    options.setup({
-      dap_mode = "manual",
-      dap_manual_config = {
-        type = "go",
-        request = "launch",
-        args = function()
-          return { "-test.v" }
+  it(
+    "wraps function-valued args when test_name_regex is set and preserves it when nil",
+    function()
+      -- Arrange
+      local shared = { "-test.v" }
+      local args_fn = function()
+        return shared
+      end
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          args = args_fn,
+        },
+      })
+
+      -- Act
+      local with_regex = dap.get_dap_config("/pkg/a", "^TestA$")
+      local without_regex = dap.get_dap_config("/pkg/a", nil)
+
+      -- Assert
+      assert.is_function(with_regex.args)
+      assert.are_same({ "-test.v", "-test.run", "^TestA$" }, with_regex.args())
+      assert.are_same({ "-test.v" }, shared)
+      assert.are_equal(args_fn, without_regex.args)
+    end
+  )
+
+  it(
+    "handles function-valued args returning nil, dap.ABORT, or invalid types",
+    function()
+      -- Arrange & Act: nil return
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          args = function()
+            return nil
+          end,
+        },
+      })
+      local nil_result = dap.get_dap_config("/pkg/a", "^TestA$")
+      assert.are_same({ "-test.run", "^TestA$" }, nil_result.args())
+
+      -- Arrange & Act: dap.ABORT return
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = {
+          type = "go",
+          request = "launch",
+          args = function()
+            return fake_dap.ABORT
+          end,
+        },
+      })
+      local abort_result = dap.get_dap_config("/pkg/a", "^TestA$")
+      assert.has_error(
+        function()
+          abort_result.args()
         end,
-      },
-    })
+        "dap_manual_config.args returned dap.ABORT, which is not supported under Neotest."
+      )
 
-    -- Act & Assert
-    -- BUG: should wrap function-valued args to append -test.run instead of crashing
-    assert.has_error(function()
-      dap.get_dap_config("/pkg/a", "^TestA$")
-    end)
-  end)
+      -- Arrange & Act: string and coroutine returns
+      for _, case in ipairs({
+        { val = "-test.v", got = "string" },
+        { val = coroutine.create(function() end), got = "thread" },
+      }) do
+        options.setup({
+          dap_mode = "manual",
+          dap_manual_config = {
+            type = "go",
+            request = "launch",
+            args = function()
+              return case.val
+            end,
+          },
+        })
+        local bad_result = dap.get_dap_config("/pkg/a", "^TestA$")
+        assert.has_error(
+          function()
+            bad_result.args()
+          end,
+          "dap_manual_config.args function must return a table or nil; got: "
+            .. case.got
+        )
+      end
+    end
+  )
 
-  it("allows invalid args type when test_name_regex is nil", function()
+  it("errors on non-table, non-function args regardless of regex", function()
     -- Arrange
     options.setup({
       dap_mode = "manual",
@@ -463,11 +535,12 @@ describe("manual DAP configuration", function()
       },
     })
 
-    -- Act
-    local result = dap.get_dap_config("/pkg/a", nil)
-
-    -- Assert
-    -- BUG: should error when args is neither a table nor a function
-    assert.are_equal("-test.v", result.args)
+    -- Act & Assert
+    assert.has_error(function()
+      dap.get_dap_config("/pkg/a", nil)
+    end, "dap_manual_config.args must be a table or function; got: string")
+    assert.has_error(function()
+      dap.get_dap_config("/pkg/a", "^TestA$")
+    end, "dap_manual_config.args must be a table or function; got: string")
   end)
 end)
