@@ -127,10 +127,13 @@ Default value: `{}`
 
 If using `dap_mode = "dap-go"`, you can supply dap-go with custom options.
 
-The value can also be passed in as a function. Note that if
-`dap.configurations.go` is already populated (e.g. from your own
-`dap-go.setup()`), `dap_configurations` in `dap_go_opts` are ignored to avoid
-duplicating launch configurations.
+The value can also be passed in as a function. When `dap_go_opts` is empty
+and `dap.adapters.go` is already registered (e.g. from your own
+`dap-go.setup()`), the adapter leaves your setup untouched. Non-empty
+`dap_go_opts` replaces (rather than merges with) your `dap.adapters.go` for
+the duration of the debug run and restores it afterwards. If
+`dap.configurations.go` is already populated, `dap_configurations` in
+`dap_go_opts` are ignored to avoid duplicating launch configurations.
 
 ### `dap_manual_config`
 
@@ -141,7 +144,10 @@ that returns one. The adapter calls the function once per debug run and
 copies the configuration before applying these settings.
 
 - `program` always points to the directory of the package under test.
-- `cwd` defaults to that directory unless you set it explicitly.
+- `cwd` defaults to that directory unless you set it explicitly (working
+  directory of the debugged test binary).
+- `dlvCwd` defaults to that directory unless you set it explicitly (working
+  directory where Delve builds the test binary).
 - `args` keeps your existing arguments. When you select a test, the adapter
   appends `-test.run` and the test name pattern for that run only.
 

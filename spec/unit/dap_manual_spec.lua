@@ -182,8 +182,7 @@ describe("manual DAP configuration", function()
       local explicit = dap.get_dap_config("/pkg/nested", "^TestNested$")
 
       -- Assert
-      -- BUG: defaulted.dlvCwd should be "/pkg/nested"
-      assert.is_nil(defaulted.dlvCwd)
+      assert.are_equal("/pkg/nested", defaulted.dlvCwd)
       assert.are_equal("/custom/cwd", explicit.dlvCwd)
     end
   )
