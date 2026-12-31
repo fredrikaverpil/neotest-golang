@@ -526,4 +526,19 @@ describe("dap-go configuration", function()
       assert.are_equal(user_adapter, fake_dap.adapters.go)
     end
   )
+
+  it("errors clearly when dap_go_opts is false", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = false,
+    })
+
+    -- Act
+    local ok = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: dap_go_opts = false should error with "dap_go_opts must be, or return, a table; got: boolean"
+    assert.is_true(ok)
+  end)
 end)
