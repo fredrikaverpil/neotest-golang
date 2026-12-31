@@ -378,4 +378,20 @@ describe("manual DAP configuration", function()
       assert.are_same({ "-test.v" }, defaults.args)
     end
   )
+
+  it("leaves mode and outputMode unset on launch configs", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = { type = "go", request = "launch" },
+    })
+
+    -- Act
+    local result = dap.get_dap_config("/pkg/a", "^TestA$")
+
+    -- Assert
+    -- BUG: mode should default to "test" on launch and outputMode to "remote"
+    assert.is_nil(result.mode)
+    assert.is_nil(result.outputMode)
+  end)
 end)
