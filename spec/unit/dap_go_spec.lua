@@ -561,8 +561,41 @@ describe("dap-go configuration", function()
     package.preload["dap"] = orig_preload
 
     -- Assert
-    -- BUG: should fail with the missing nvim-dap error in dap-go mode too.
-    assert.is_true(ok, tostring(err))
+    assert.is_false(ok)
+    assert.is_truthy(
+      tostring(err):find(
+        "You must have mfussenegger/nvim-dap installed to use DAP strategy.",
+        1,
+        true
+      )
+    )
+  end)
+
+  it("errors clearly when nvim-dap-go is not installed", function()
+    -- Arrange
+    local orig_preload = package.preload["dap-go"]
+    package.loaded["dap-go"] = nil
+    package.preload["dap-go"] = function()
+      error("module 'dap-go' not found")
+    end
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = {},
+    })
+
+    -- Act
+    local ok, err = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
+    package.preload["dap-go"] = orig_preload
+
+    -- Assert
+    assert.is_false(ok)
+    assert.is_truthy(
+      tostring(err):find(
+        "You must have leoluz/nvim-dap-go installed to use DAP strategy.",
+        1,
+        true
+      )
+    )
   end)
 
   it("errors cleanly when dap_mode is not a string", function()
@@ -578,8 +611,6 @@ describe("dap-go configuration", function()
 
     -- Assert
     assert.is_false(ok)
-    -- BUG: should format with tostring() and report "Got dap-mode: `nil`",
-    -- instead of throwing a Lua concatenation error.
-    assert.is_truthy(tostring(err):match("attempt to concatenate"))
+    assert.is_truthy(tostring(err):find("Got dap-mode: `nil`", 1, true))
   end)
 end)

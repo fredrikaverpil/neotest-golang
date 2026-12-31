@@ -381,7 +381,6 @@ describe("DAP build_spec", function()
     })
 
     -- Assert
-    -- BUG: dap_mode should be evaluated once per debug run, not 3 times.
-    assert.are_equal(3, calls)
+    assert.are_equal(1, calls)
   end)
 end)

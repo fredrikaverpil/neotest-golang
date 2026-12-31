@@ -32,11 +32,9 @@ function M.build(pos, tree, strategy)
   local test_name_regex = lib.convert.to_gotest_regex_pattern(test_name)
 
   if strategy == "dap" then
-    dap.assert_dap_prerequisites()
     local runspec_strategy =
       dap.get_dap_config(pos_path_folderpath, test_name_regex)
     logger.debug({ "DAP strategy used:", runspec_strategy })
-    dap.setup_debugging(pos_path_folderpath)
 
     --- @type neotest.RunSpec
     local run_spec = {

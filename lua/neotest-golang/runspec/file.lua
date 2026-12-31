@@ -53,10 +53,8 @@ function M.build(pos, tree, strategy)
       )
       return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
     end
-    dap.assert_dap_prerequisites()
     local runspec_strategy = dap.get_dap_config(pos_path_folderpath, regexp)
     logger.debug({ "DAP strategy used:", runspec_strategy })
-    dap.setup_debugging(pos_path_folderpath)
 
     --- @type neotest.RunSpec
     local run_spec = {
