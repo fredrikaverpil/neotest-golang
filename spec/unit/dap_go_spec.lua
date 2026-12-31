@@ -535,10 +535,12 @@ describe("dap-go configuration", function()
     })
 
     -- Act
-    local ok = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
+    local ok, err = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
 
     -- Assert
-    -- BUG: dap_go_opts = false should error with "dap_go_opts must be, or return, a table; got: boolean"
-    assert.is_true(ok)
+    assert.is_false(ok)
+    assert.is_truthy(
+      err:match("dap_go_opts must be, or return, a table; got: boolean")
+    )
   end)
 end)

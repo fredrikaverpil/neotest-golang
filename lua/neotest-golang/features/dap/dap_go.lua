@@ -10,7 +10,7 @@ local applied_adapter
 
 ---@return table
 local function resolve_dap_go_opts()
-  local dap_go_opts = options.get().dap_go_opts or {}
+  local dap_go_opts = options.get().dap_go_opts
   if type(dap_go_opts) == "function" then
     dap_go_opts = dap_go_opts()
   end
