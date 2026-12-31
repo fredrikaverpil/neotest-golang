@@ -431,4 +431,43 @@ describe("manual DAP configuration", function()
       assert.is_nil(with_stdout.outputMode)
     end
   )
+
+  it("crashes on function-valued args when test_name_regex is set", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = {
+        type = "go",
+        request = "launch",
+        args = function()
+          return { "-test.v" }
+        end,
+      },
+    })
+
+    -- Act & Assert
+    -- BUG: should wrap function-valued args to append -test.run instead of crashing
+    assert.has_error(function()
+      dap.get_dap_config("/pkg/a", "^TestA$")
+    end)
+  end)
+
+  it("allows invalid args type when test_name_regex is nil", function()
+    -- Arrange
+    options.setup({
+      dap_mode = "manual",
+      dap_manual_config = {
+        type = "go",
+        request = "launch",
+        args = "-test.v",
+      },
+    })
+
+    -- Act
+    local result = dap.get_dap_config("/pkg/a", nil)
+
+    -- Assert
+    -- BUG: should error when args is neither a table nor a function
+    assert.are_equal("-test.v", result.args)
+  end)
 end)
