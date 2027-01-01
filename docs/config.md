@@ -48,7 +48,7 @@ configuration remains valid and will still apply.
 ??? example "Configure neotest-golang to use `gotestsum` as test runner"
 
     Make the `gotestsum` command available via e.g.
-    [mason.nvim](https://github.com/williamboman/mason.nvim) or by running the
+    [mason.nvim](https://github.com/mason-org/mason.nvim) or by running the
     following in your shell:
 
     ```bash
