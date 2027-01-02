@@ -32,10 +32,7 @@ function M.check()
   M.nvim_treesitter_branch_check()
 
   start("DAP (optional)")
-  M.binary_found_on_path("dlv")
-  M.is_plugin_available("dap")
-  M.is_plugin_available("dapui")
-  M.is_plugin_available("dap-go")
+  M.dap_status()
 
   start("Gotestsum (optional)")
   M.gotestsum_recommended_on_windows()
@@ -247,9 +244,58 @@ function M.race_detection_enabled_without_cgo_enabled()
 
   local cgo = require("neotest-golang.lib.cgo")
   local go_test_args = options.get().go_test_args
+  if type(go_test_args) == "function" then
+    local call_ok, resolved = pcall(go_test_args)
+    if not call_ok then
+      error("go_test_args function failed: " .. tostring(resolved))
+      return
+    end
+    go_test_args = resolved
+  end
 
   if cgo.has_race_flag(go_test_args) and not cgo.is_cgo_enabled() then
     error("CGO_ENABLED is disabled but -race is part of go_test_args.")
+  end
+end
+
+function M.dap_status()
+  M.binary_found_on_path("dlv")
+  M.is_plugin_available("dap")
+  if pcall(require, "dapui") then
+    ok("dapui is available")
+  else
+    info("dapui is not available (optional)")
+  end
+
+  local dap_mode = options.get().dap_mode
+  if type(dap_mode) == "function" then
+    local call_ok, resolved = pcall(dap_mode)
+    if not call_ok then
+      error("dap_mode function failed: " .. tostring(resolved))
+      return
+    end
+    dap_mode = resolved
+  end
+
+  if dap_mode == "dap-go" then
+    ok("dap_mode is 'dap-go'")
+    M.is_plugin_available("dap-go")
+  elseif dap_mode == "manual" then
+    ok("dap_mode is 'manual'")
+    local config = options.get().dap_manual_config
+    if type(config) == "table" and vim.tbl_isempty(config) then
+      error(
+        "dap_manual_config is empty (must define at least 'type' and 'request')"
+      )
+    elseif type(config) == "function" then
+      info("dap_manual_config is a function (validated at debug time)")
+    end
+  else
+    error(
+      "Invalid dap_mode: '"
+        .. tostring(dap_mode)
+        .. "' (expected 'dap-go' or 'manual')"
+    )
   end
 end
 
@@ -294,12 +340,14 @@ function M.gotestsum_status()
 end
 
 function M.sanitization_enabled_but_no_utf8_lib()
-  if options.get().sanitization then
+  if options.get().sanitize_output then
     local is_installed = pcall(require, "utf8")
     if is_installed then
       ok("utf8.nvim is available")
     else
-      warn("utf8.nvim is not available")
+      error(
+        "sanitize_output is enabled, but uga-rosa/utf8.nvim is not available"
+      )
     end
   else
     ok("Sanitization is disabled")
@@ -353,37 +401,16 @@ function M.nvim_treesitter_branch_check()
     return
   end
 
-  -- Try multiple common installation paths
-  local potential_paths = {
-    vim.fn.stdpath("data") .. "/lazy/nvim-treesitter",
-    vim.fn.stdpath("data") .. "/site/pack/packer/start/nvim-treesitter",
-    vim.fn.stdpath("data") .. "/site/pack/packer/opt/nvim-treesitter",
-    vim.fn.stdpath("config") .. "/pack/*/start/nvim-treesitter",
-    vim.fn.stdpath("config") .. "/pack/*/opt/nvim-treesitter",
-  }
-
-  local ts_path = nil
-  for _, path in ipairs(potential_paths) do
-    if path:find("%*") then
-      -- Handle glob patterns
-      local matches = vim.fn.glob(path, false, true)
-      if #matches > 0 then
-        ts_path = matches[1]
-        break
-      end
-    else
-      -- Direct path check
-      if vim.fn.isdirectory(path) == 1 then
-        ts_path = path
-        break
-      end
-    end
-  end
-
-  if not ts_path then
+  local init_files =
+    vim.api.nvim_get_runtime_file("lua/nvim-treesitter/init.lua", false)
+  if #init_files == 0 then
     info("Could not locate nvim-treesitter installation path")
     return
   end
+
+  local ts_path = lib.path.normalize_path(
+    vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(init_files[1])))
+  )
 
   -- Check for files that distinguish main vs master branch
   local main_indicators =

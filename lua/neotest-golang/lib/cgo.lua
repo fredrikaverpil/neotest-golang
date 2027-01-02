@@ -8,7 +8,7 @@ local M = {}
 --- @param args string[] Arguments to check
 --- @return boolean True if -race flag is present
 function M.has_race_flag(args)
-  if not args then
+  if type(args) ~= "table" then
     return false
   end
   for _, arg in ipairs(args) do
