@@ -52,8 +52,6 @@ function M.build(pos, tree, strategy)
       return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
     end
     local runspec_strategy = dap.get_dap_config(pos_path_folderpath, regexp)
-    local env = resolve_env()
-    dap.mark_run_pending(runspec_strategy)
     logger.debug({ "DAP strategy used:", runspec_strategy })
 
     --- @type neotest.RunSpec
@@ -63,7 +61,7 @@ function M.build(pos, tree, strategy)
         pos_id = pos.id,
         is_dap_active = true,
       },
-      env = env,
+      env = resolve_env(),
       strategy = runspec_strategy,
     }
 

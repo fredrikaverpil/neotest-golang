@@ -1,6 +1,5 @@
 local _ = require("plenary")
 local adapter = require("neotest-golang")
-local dap = require("neotest-golang.features.dap")
 local lib = require("neotest-golang.lib")
 local options = require("neotest-golang.options")
 
@@ -32,7 +31,6 @@ describe("DAP build_spec", function()
   end)
 
   after_each(function()
-    dap.reset_pending_run()
     package.loaded["dap"] = orig_dap
     package.loaded["dap-go"] = orig_dap_go
     lib.cmd.golist_data = orig_golist_data
@@ -384,140 +382,5 @@ describe("DAP build_spec", function()
 
     -- Assert
     assert.are_equal(1, calls)
-  end)
-
-  it(
-    "blocks a second DAP build_spec while the first run is still pending",
-    function()
-      -- Arrange
-      local file_path = vim.fn.getcwd()
-        .. "/tests/go/internal/singletest/singletest_test.go"
-      local fake_tree = {
-        data = function()
-          return {
-            id = file_path .. "::TestOne",
-            type = "test",
-            path = file_path,
-          }
-        end,
-      }
-
-      -- Act
-      local first_spec = adapter.build_spec({
-        tree = fake_tree,
-        strategy = "dap",
-      })
-      local second_ok, second_err = pcall(adapter.build_spec, {
-        tree = fake_tree,
-        strategy = "dap",
-      })
-      first_spec.strategy.after()
-      local third_ok = pcall(adapter.build_spec, {
-        tree = fake_tree,
-        strategy = "dap",
-      })
-
-      -- Assert
-      assert.is_false(second_ok)
-      assert.is_truthy(
-        tostring(second_err):find(
-          "A debug run is already starting; wait for it or try again in a few seconds.",
-          1,
-          true
-        )
-      )
-      assert.is_true(third_ok)
-    end
-  )
-
-  it("clears pending guard if before hook throws", function()
-    -- Arrange
-    package.loaded["dap"].adapters.go = nil
-    package.loaded["dap-go"] = {
-      setup = function()
-        error("dap-go setup boom")
-      end,
-    }
-    local file_path = vim.fn.getcwd()
-      .. "/tests/go/internal/singletest/singletest_test.go"
-    local fake_tree = {
-      data = function()
-        return {
-          id = file_path .. "::TestOne",
-          type = "test",
-          path = file_path,
-        }
-      end,
-    }
-    local spec = adapter.build_spec({
-      tree = fake_tree,
-      strategy = "dap",
-    })
-
-    -- Act
-    local before_ok, before_err = pcall(spec.strategy.before)
-    local next_ok = pcall(adapter.build_spec, {
-      tree = fake_tree,
-      strategy = "dap",
-    })
-
-    -- Assert
-    assert.is_false(before_ok)
-    assert.is_truthy(tostring(before_err):find("dap-go setup boom", 1, true))
-    assert.is_true(next_ok)
-  end)
-
-  it("does not leak pending guard when function-form env throws", function()
-    -- Arrange
-    options.setup({
-      dap_mode = "dap-go",
-      dap_go_opts = {},
-      env = function()
-        error("env boom")
-      end,
-    })
-    local file_path = vim.fn.getcwd()
-      .. "/tests/go/internal/singletest/singletest_test.go"
-    local fake_tree = {
-      data = function()
-        return {
-          id = file_path .. "::TestOne",
-          type = "test",
-          path = file_path,
-        }
-      end,
-    }
-
-    -- Act
-    local first_ok, first_err = pcall(adapter.build_spec, {
-      tree = fake_tree,
-      strategy = "dap",
-    })
-    options.setup({ dap_mode = "dap-go", dap_go_opts = {}, env = {} })
-    local second_ok = pcall(adapter.build_spec, {
-      tree = fake_tree,
-      strategy = "dap",
-    })
-
-    -- Assert
-    assert.is_false(first_ok)
-    assert.is_truthy(tostring(first_err):find("env boom", 1, true))
-    assert.is_true(second_ok)
-  end)
-
-  it("auto-clears pending guard after fallback timeout", function()
-    -- Arrange
-    local cfg = dap.get_dap_config("/pkg/a", "^TestA$")
-
-    -- Act
-    dap.mark_run_pending(cfg, 20)
-    local blocked_ok = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
-    local cleared = vim.wait(500, function()
-      return pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
-    end, 10)
-
-    -- Assert
-    assert.is_false(blocked_ok)
-    assert.is_true(cleared)
   end)
 end)
