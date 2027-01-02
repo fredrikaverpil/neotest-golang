@@ -123,7 +123,7 @@ describe("health checks", function()
     )
   end)
 
-  describe("DAP section", function()
+  describe("dap_status", function()
     local function set_module_available(name, available)
       if available then
         package.loaded[name] = {}
@@ -136,36 +136,10 @@ describe("health checks", function()
       end
     end
 
-    local function run_dap_section()
-      local noop = function() end
-      health.operating_system_info = noop
-      health.neovim_version_check = noop
-      health.go_binary_found = noop
-      health.go_version_check = noop
-      health.go_mod_found = noop
-      health.is_problematic_path = noop
-      health.treesitter_parser_installed = noop
-      health.treesitter_queries_compatible = noop
-      health.race_detection_enabled_without_cgo_enabled = noop
-      health.nvim_treesitter_branch_check = noop
-      health.gotestsum_recommended_on_windows = noop
-      health.gotestsum_status = noop
-      health.sanitization_enabled_but_no_utf8_lib = noop
-      health.display_current_configuration = noop
-      health.binary_found_on_path = noop
-
-      health.check()
-
-      local dap_reports = {}
-      local in_dap = false
-      for _, entry in ipairs(reports) do
-        if entry.level == "start" then
-          in_dap = entry.msg == "DAP (optional)"
-        elseif in_dap then
-          table.insert(dap_reports, entry)
-        end
-      end
-      return dap_reports
+    local function run_dap_status()
+      health.binary_found_on_path = function() end
+      health.dap_status()
+      return reports
     end
 
     it(
@@ -178,13 +152,13 @@ describe("health checks", function()
         set_module_available("dap-go", true)
 
         -- Act
-        local dap_reports = run_dap_section()
+        local dap_reports = run_dap_status()
 
         -- Assert
-        -- BUG: should report info for optional dapui and ok for dap_mode 'dap-go'
         assert.are_same({
           { level = "ok", msg = "dap is available" },
-          { level = "warn", msg = "dapui is not available" },
+          { level = "info", msg = "dapui is not available (optional)" },
+          { level = "ok", msg = "dap_mode is 'dap-go'" },
           { level = "ok", msg = "dap-go is available" },
         }, dap_reports)
       end
@@ -200,13 +174,13 @@ describe("health checks", function()
         set_module_available("dap-go", false)
 
         -- Act
-        local dap_reports = run_dap_section()
+        local dap_reports = run_dap_status()
 
         -- Assert
-        -- BUG: should report ok for dap_mode 'dap-go' before checking dap-go
         assert.are_same({
           { level = "ok", msg = "dap is available" },
           { level = "ok", msg = "dapui is available" },
+          { level = "ok", msg = "dap_mode is 'dap-go'" },
           { level = "warn", msg = "dap-go is not available" },
         }, dap_reports)
       end
@@ -223,14 +197,13 @@ describe("health checks", function()
       set_module_available("dap-go", false)
 
       -- Act
-      local dap_reports = run_dap_section()
+      local dap_reports = run_dap_status()
 
       -- Assert
-      -- BUG: should not warn about dap-go or dapui in manual mode
       assert.are_same({
         { level = "ok", msg = "dap is available" },
-        { level = "warn", msg = "dapui is not available" },
-        { level = "warn", msg = "dap-go is not available" },
+        { level = "info", msg = "dapui is not available (optional)" },
+        { level = "ok", msg = "dap_mode is 'manual'" },
       }, dap_reports)
     end)
 
@@ -247,14 +220,17 @@ describe("health checks", function()
         set_module_available("dap-go", false)
 
         -- Act
-        local dap_reports = run_dap_section()
+        local dap_reports = run_dap_status()
 
         -- Assert
-        -- BUG: should report error when dap_manual_config is empty in manual mode
         assert.are_same({
           { level = "ok", msg = "dap is available" },
-          { level = "warn", msg = "dapui is not available" },
-          { level = "warn", msg = "dap-go is not available" },
+          { level = "info", msg = "dapui is not available (optional)" },
+          { level = "ok", msg = "dap_mode is 'manual'" },
+          {
+            level = "error",
+            msg = "dap_manual_config is empty (must define at least 'type' and 'request')",
+          },
         }, dap_reports)
       end
     )
@@ -276,15 +252,18 @@ describe("health checks", function()
         set_module_available("dap-go", false)
 
         -- Act
-        local dap_reports = run_dap_section()
+        local dap_reports = run_dap_status()
 
         -- Assert
         assert.are_equal(0, called)
-        -- BUG: should report ok for dap_mode 'manual' without warning on dap-go or dapui
         assert.are_same({
           { level = "ok", msg = "dap is available" },
-          { level = "warn", msg = "dapui is not available" },
-          { level = "warn", msg = "dap-go is not available" },
+          { level = "info", msg = "dapui is not available (optional)" },
+          { level = "ok", msg = "dap_mode is 'manual'" },
+          {
+            level = "info",
+            msg = "dap_manual_config is a function (validated at debug time)",
+          },
         }, dap_reports)
       end
     )
@@ -302,14 +281,13 @@ describe("health checks", function()
       set_module_available("dap-go", false)
 
       -- Act
-      local dap_reports = run_dap_section()
+      local dap_reports = run_dap_status()
 
       -- Assert
-      -- BUG: should evaluate dap_mode() and treat mode as 'manual'
       assert.are_same({
         { level = "ok", msg = "dap is available" },
-        { level = "warn", msg = "dapui is not available" },
-        { level = "warn", msg = "dap-go is not available" },
+        { level = "info", msg = "dapui is not available (optional)" },
+        { level = "ok", msg = "dap_mode is 'manual'" },
       }, dap_reports)
     end)
 
@@ -321,14 +299,16 @@ describe("health checks", function()
       set_module_available("dap-go", false)
 
       -- Act
-      local dap_reports = run_dap_section()
+      local dap_reports = run_dap_status()
 
       -- Assert
-      -- BUG: should report error for invalid dap_mode instead of checking dap-go
       assert.are_same({
         { level = "ok", msg = "dap is available" },
-        { level = "warn", msg = "dapui is not available" },
-        { level = "warn", msg = "dap-go is not available" },
+        { level = "info", msg = "dapui is not available (optional)" },
+        {
+          level = "error",
+          msg = "Invalid dap_mode: 'invalid' (expected 'dap-go' or 'manual')",
+        },
       }, dap_reports)
     end)
 
@@ -344,14 +324,13 @@ describe("health checks", function()
       set_module_available("dap-go", false)
 
       -- Act
-      local dap_reports = run_dap_section()
+      local dap_reports = run_dap_status()
 
       -- Assert
-      -- BUG: should report error when dap_mode() fails instead of checking dap-go
       assert.are_same({
         { level = "ok", msg = "dap is available" },
-        { level = "warn", msg = "dapui is not available" },
-        { level = "warn", msg = "dap-go is not available" },
+        { level = "info", msg = "dapui is not available (optional)" },
+        { level = "error", msg = "dap_mode function failed: boom" },
       }, dap_reports)
     end)
   end)

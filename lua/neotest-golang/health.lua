@@ -32,10 +32,7 @@ function M.check()
   M.nvim_treesitter_branch_check()
 
   start("DAP (optional)")
-  M.binary_found_on_path("dlv")
-  M.is_plugin_available("dap")
-  M.is_plugin_available("dapui")
-  M.is_plugin_available("dap-go")
+  M.dap_status()
 
   start("Gotestsum (optional)")
   M.gotestsum_recommended_on_windows()
@@ -250,6 +247,47 @@ function M.race_detection_enabled_without_cgo_enabled()
 
   if cgo.has_race_flag(go_test_args) and not cgo.is_cgo_enabled() then
     error("CGO_ENABLED is disabled but -race is part of go_test_args.")
+  end
+end
+
+function M.dap_status()
+  M.binary_found_on_path("dlv")
+  M.is_plugin_available("dap")
+  if pcall(require, "dapui") then
+    ok("dapui is available")
+  else
+    info("dapui is not available (optional)")
+  end
+
+  local dap_mode = options.get().dap_mode
+  if type(dap_mode) == "function" then
+    local call_ok, resolved = pcall(dap_mode)
+    if not call_ok then
+      error("dap_mode function failed: " .. tostring(resolved))
+      return
+    end
+    dap_mode = resolved
+  end
+
+  if dap_mode == "dap-go" then
+    ok("dap_mode is 'dap-go'")
+    M.is_plugin_available("dap-go")
+  elseif dap_mode == "manual" then
+    ok("dap_mode is 'manual'")
+    local config = options.get().dap_manual_config
+    if type(config) == "table" and vim.tbl_isempty(config) then
+      error(
+        "dap_manual_config is empty (must define at least 'type' and 'request')"
+      )
+    elseif type(config) == "function" then
+      info("dap_manual_config is a function (validated at debug time)")
+    end
+  else
+    error(
+      "Invalid dap_mode: '"
+        .. tostring(dap_mode)
+        .. "' (expected 'dap-go' or 'manual')"
+    )
   end
 end
 
