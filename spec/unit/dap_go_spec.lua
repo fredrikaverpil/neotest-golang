@@ -584,4 +584,28 @@ describe("dap-go configuration", function()
     assert.is_false(ok)
     assert.is_truthy(tostring(err):find("Got dap-mode: `nil`", 1, true))
   end)
+
+  it("errors clearly when a debug session is already active", function()
+    -- Arrange
+    package.loaded["dap"].session = function()
+      return { id = 1, config = { name = "Neotest-golang" } }
+    end
+    options.setup({
+      dap_mode = "dap-go",
+      dap_go_opts = {},
+    })
+
+    -- Act
+    local ok, err = pcall(dap.get_dap_config, "/pkg/a", "^TestA$")
+
+    -- Assert
+    assert.is_false(ok)
+    assert.is_truthy(
+      tostring(err):find(
+        "A debug session is already active; stop it before starting another.",
+        1,
+        true
+      )
+    )
+  end)
 end)

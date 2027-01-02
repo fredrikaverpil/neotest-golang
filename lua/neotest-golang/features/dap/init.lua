@@ -31,6 +31,15 @@ local function assert_dap_installed()
   end
 end
 
+local function assert_no_active_session()
+  local dap = require("dap")
+  if type(dap.session) == "function" and dap.session() ~= nil then
+    logger.error(
+      "A debug session is already active; stop it before starting another."
+    )
+  end
+end
+
 --- Get the DAP implementation based on configured mode
 --- @return table DAP implementation module
 local function get_dap_implementation()
@@ -62,7 +71,12 @@ end
 function M.get_dap_config(test_path, test_name_regex)
   local dap_impl = get_dap_implementation()
   assert_dap_installed()
-  return dap_impl.get_dap_config(test_path, test_name_regex)
+  assert_no_active_session()
+  local dap_config = dap_impl.get_dap_config(test_path, test_name_regex)
+  if type(dap_config.name) ~= "string" or dap_config.name == "" then
+    dap_config.name = "Neotest-golang"
+  end
+  return dap_config
 end
 
 return M

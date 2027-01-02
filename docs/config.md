@@ -123,11 +123,11 @@ The value can also be passed in as a function.
 
 !!! note "Overlapping debug sessions"
 
-    Running multiple DAP debug sessions concurrently is not reliably supported
-    due to an upstream Neotest limitation: Neotest's DAP `event_exited` and
+    Running multiple DAP debug sessions concurrently is not supported due to an
+    upstream Neotest limitation (Neotest's DAP `event_exited` and
     `event_output` listeners apply to all active sessions rather than scoping
-    to a single run, so output can mix between runs and one session ending can
-    mark another as finished.
+    to a single run). Starting a debug run while an `nvim-dap` session is
+    already active will error until the active session is stopped.
 
 ### `dap_go_opts`
 
@@ -166,6 +166,7 @@ and copies the configuration before applying these settings.
 - `args` keeps your existing arguments (must be a table; use a function for
   `dap_manual_config` if you need dynamic arguments). When you select a test,
   the adapter appends `-test.run` and the test name pattern for that run only.
+- `name` defaults to `"Neotest-golang"` if unset, empty, or not a string.
 - `env`, if set, replaces the adapter's top-level `env` (and `extra_args.env`)
   rather than merging with it, following Neotest's shallow-merge behavior.
 

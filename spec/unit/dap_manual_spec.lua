@@ -173,6 +173,41 @@ describe("manual DAP configuration", function()
   end)
 
   it(
+    "defaults name to Neotest-golang when omitted, empty, or non-string",
+    function()
+      for _, bad_name in ipairs({ false, 123, {}, "" }) do
+        -- Arrange
+        options.setup({
+          dap_mode = "manual",
+          dap_manual_config = {
+            type = "go",
+            request = "launch",
+            name = bad_name,
+          },
+        })
+
+        -- Act
+        local res = dap.get_dap_config("/pkg/a", "^TestA$")
+
+        -- Assert
+        assert.are_equal("Neotest-golang", res.name)
+      end
+
+      -- Arrange: omitted (nil)
+      options.setup({
+        dap_mode = "manual",
+        dap_manual_config = { type = "go", request = "launch" },
+      })
+
+      -- Act
+      local omitted = dap.get_dap_config("/pkg/a", "^TestA$")
+
+      -- Assert
+      assert.are_equal("Neotest-golang", omitted.name)
+    end
+  )
+
+  it(
     "defaults dlvCwd to test_path while preserving an explicit dlvCwd",
     function()
       -- Arrange
