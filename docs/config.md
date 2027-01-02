@@ -126,8 +126,9 @@ The value can also be passed in as a function.
     Running multiple DAP debug sessions concurrently is not supported due to an
     upstream Neotest limitation (Neotest's DAP `event_exited` and
     `event_output` listeners apply to all active sessions rather than scoping
-    to a single run). Starting a debug run while an `nvim-dap` session is
-    already active will error until the active session is stopped.
+    to a single run). Starting a debug run while another is already starting or
+    active will error (for example, `debug_marked` with multiple marked tests
+    debugs only one and rejects the rest).
 
 ### `dap_go_opts`
 
