@@ -226,8 +226,6 @@ describe("Integration: Example functions", function()
     want.run_spec.context.stop_filestream = got.run_spec.context.stop_filestream
     want.run_spec.context.test_output_json_filepath =
       got.run_spec.context.test_output_json_filepath
-    want.run_spec.context.process_test_results =
-      got.run_spec.context.process_test_results
     want.strategy_result.output = got.strategy_result.output
     want.tree = got.tree
 
@@ -316,8 +314,6 @@ describe("Integration: Example functions", function()
     want.run_spec.context.stop_filestream = got.run_spec.context.stop_filestream
     want.run_spec.context.test_output_json_filepath =
       got.run_spec.context.test_output_json_filepath
-    want.run_spec.context.process_test_results =
-      got.run_spec.context.process_test_results
     want.strategy_result.output = got.strategy_result.output
     want.tree = got.tree
 

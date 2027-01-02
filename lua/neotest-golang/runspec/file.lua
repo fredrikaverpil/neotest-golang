@@ -1,7 +1,6 @@
 --- Helpers to build the command and context around running all tests of a file.
 
 local dap = require("neotest-golang.features.dap")
-local find = require("neotest-golang.lib.find")
 local lib = require("neotest-golang.lib")
 local logger = require("neotest-golang.lib.logging")
 local options = require("neotest-golang.options")
@@ -39,7 +38,6 @@ function M.build(pos, tree, strategy)
     return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
   end
 
-  local go_mod_folderpath = lib.path.get_directory(go_mod_filepath)
   local pos_path_folderpath = lib.path.get_directory(pos.path)
 
   -- find all top-level tests in pos.path
@@ -71,15 +69,7 @@ function M.build(pos, tree, strategy)
     return run_spec
   end
 
-  local golist_data, golist_error = lib.cmd.golist_data(pos_path_folderpath)
-
-  local errors = nil
-  if golist_error ~= nil then
-    if errors == nil then
-      errors = {}
-    end
-    table.insert(errors, golist_error)
-  end
+  local golist_data = lib.cmd.golist_data(pos_path_folderpath)
 
   -- find the go package that corresponds to the pos.path
   local package_name = "./..."
@@ -125,7 +115,6 @@ function M.build(pos, tree, strategy)
   local context = {
     pos_id = pos.id,
     golist_data = golist_data,
-    errors = errors,
     test_output_json_filepath = json_filepath,
     stop_filestream = stop_filestream,
   }

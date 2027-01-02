@@ -6,16 +6,13 @@ describe("dap-go configuration", function()
   local orig_dap
   local orig_dap_go
   local setup_calls
-  local listeners
 
   before_each(function()
     orig_dap = package.loaded["dap"]
     orig_dap_go = package.loaded["dap-go"]
     setup_calls = {}
-    listeners = { after = { event_terminated = {} } }
 
     local fake_dap = {
-      listeners = listeners,
       adapters = {},
       configurations = {},
     }
@@ -168,7 +165,6 @@ describe("dap-go configuration", function()
   it("does not duplicate dap.configurations.go entries across runs", function()
     -- Arrange
     local fake_dap = {
-      listeners = listeners,
       adapters = {},
       configurations = {
         go = { { type = "go", name = "Debug" } },
@@ -212,7 +208,6 @@ describe("dap-go configuration", function()
     function()
       -- Arrange
       local fake_dap = {
-        listeners = listeners,
         adapters = {},
         configurations = {},
       }
@@ -254,7 +249,6 @@ describe("dap-go configuration", function()
     -- Arrange
     local existing = { { type = "go", name = "Debug" } }
     local fake_dap = {
-      listeners = listeners,
       adapters = {},
       configurations = { go = existing },
     }
@@ -339,7 +333,6 @@ describe("dap-go configuration", function()
       -- Arrange
       local user_adapter = function() end
       local fake_dap = {
-        listeners = listeners,
         adapters = { go = user_adapter },
         configurations = {},
       }
@@ -372,7 +365,6 @@ describe("dap-go configuration", function()
       -- Arrange
       local user_adapter = function() end
       local fake_dap = {
-        listeners = listeners,
         adapters = { go = user_adapter },
         configurations = {},
       }
@@ -414,7 +406,6 @@ describe("dap-go configuration", function()
     function()
       -- Arrange
       local fake_dap = {
-        listeners = listeners,
         adapters = {},
         configurations = {},
       }
@@ -455,7 +446,6 @@ describe("dap-go configuration", function()
       -- Arrange
       local user_adapter = function() end
       local fake_dap = {
-        listeners = listeners,
         adapters = { go = user_adapter },
         configurations = {},
       }
@@ -500,7 +490,6 @@ describe("dap-go configuration", function()
       -- Arrange
       local user_adapter = function() end
       local fake_dap = {
-        listeners = listeners,
         adapters = { go = user_adapter },
         configurations = {},
       }

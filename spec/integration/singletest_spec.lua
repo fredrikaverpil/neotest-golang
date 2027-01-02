@@ -84,8 +84,6 @@ describe("Integration: singletest test", function()
       want.run_spec.context.test_output_json_filepath =
         got.run_spec.context.test_output_json_filepath
       want.run_spec.context.pos_id = got.run_spec.context.pos_id
-      want.run_spec.context.process_test_results =
-        got.run_spec.context.process_test_results
       want.strategy_result.output = got.strategy_result.output
 
       -- Copy output and short fields from got results to want results
@@ -173,8 +171,6 @@ describe("Integration: singletest test", function()
     want.run_spec.context.test_output_json_filepath =
       got.run_spec.context.test_output_json_filepath
     want.run_spec.context.pos_id = got.run_spec.context.pos_id
-    want.run_spec.context.process_test_results =
-      got.run_spec.context.process_test_results
     want.strategy_result.output = got.strategy_result.output
 
     -- Copy output and short fields from got results to want results
