@@ -1,5 +1,6 @@
 local _ = require("plenary")
 local options = require("neotest-golang.options")
+local path = require("neotest-golang.lib.path")
 
 describe("health checks", function()
   local orig_health
@@ -449,7 +450,7 @@ describe("health checks", function()
     local tmp_dirs
 
     local function make_ts_dir(files)
-      local root = vim.fn.tempname()
+      local root = path.normalize_path(vim.fn.tempname())
       table.insert(tmp_dirs, root)
       local lua_dir = root .. "/lua/nvim-treesitter"
       vim.fn.mkdir(lua_dir, "p")
@@ -500,11 +501,11 @@ describe("health checks", function()
       health.nvim_treesitter_branch_check()
 
       -- Assert
-      -- BUG: hardcoded paths miss runtimepath installs (e.g. vim.pack, Nix, local checkouts).
       assert.are_same({
+        { level = "info", msg = "Found " .. ts_root .. " (main)" },
         {
-          level = "info",
-          msg = "Could not locate nvim-treesitter installation path",
+          level = "ok",
+          msg = "nvim-treesitter appears to be on 'main' branch (recommended for neotest-golang v2+)",
         },
       }, reports)
     end)
@@ -523,11 +524,11 @@ describe("health checks", function()
       health.nvim_treesitter_branch_check()
 
       -- Assert
-      -- BUG: hardcoded paths miss runtimepath installs and fail to warn/error on master branch.
       assert.are_same({
+        { level = "info", msg = "Found " .. ts_root .. " (master)" },
         {
-          level = "info",
-          msg = "Could not locate nvim-treesitter installation path",
+          level = "error",
+          msg = "nvim-treesitter appears to be on 'master' branch (neotest-golang v2+ requires 'main' branch)",
         },
       }, reports)
     end)
@@ -548,11 +549,12 @@ describe("health checks", function()
         health.nvim_treesitter_branch_check()
 
         -- Assert
-        -- BUG: hardcoded paths miss runtimepath installs.
         assert.are_same({
+          { level = "info", msg = "Found " .. ts_root .. " (main)" },
+          { level = "info", msg = "Found " .. ts_root .. " (master)" },
           {
-            level = "info",
-            msg = "Could not locate nvim-treesitter installation path",
+            level = "warn",
+            msg = "nvim-treesitter branch detection inconclusive (found indicators for both branches)",
           },
         }, reports)
       end

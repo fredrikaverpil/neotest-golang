@@ -401,37 +401,16 @@ function M.nvim_treesitter_branch_check()
     return
   end
 
-  -- Try multiple common installation paths
-  local potential_paths = {
-    vim.fn.stdpath("data") .. "/lazy/nvim-treesitter",
-    vim.fn.stdpath("data") .. "/site/pack/packer/start/nvim-treesitter",
-    vim.fn.stdpath("data") .. "/site/pack/packer/opt/nvim-treesitter",
-    vim.fn.stdpath("config") .. "/pack/*/start/nvim-treesitter",
-    vim.fn.stdpath("config") .. "/pack/*/opt/nvim-treesitter",
-  }
-
-  local ts_path = nil
-  for _, path in ipairs(potential_paths) do
-    if path:find("%*") then
-      -- Handle glob patterns
-      local matches = vim.fn.glob(path, false, true)
-      if #matches > 0 then
-        ts_path = matches[1]
-        break
-      end
-    else
-      -- Direct path check
-      if vim.fn.isdirectory(path) == 1 then
-        ts_path = path
-        break
-      end
-    end
-  end
-
-  if not ts_path then
+  local init_files =
+    vim.api.nvim_get_runtime_file("lua/nvim-treesitter/init.lua", false)
+  if #init_files == 0 then
     info("Could not locate nvim-treesitter installation path")
     return
   end
+
+  local ts_path = lib.path.normalize_path(
+    vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(init_files[1])))
+  )
 
   -- Check for files that distinguish main vs master branch
   local main_indicators =
