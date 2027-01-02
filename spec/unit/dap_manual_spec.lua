@@ -361,10 +361,12 @@ describe("manual DAP configuration", function()
       -- Assert
       assert.are_equal("test", defaulted.mode)
       assert.are_equal("remote", defaulted.outputMode)
+      assert.are_equal("/pkg/a", defaulted.dlvCwd)
       assert.are_equal("debug", explicit.mode)
       assert.are_equal("local", explicit.outputMode)
       assert.is_nil(attach.mode)
-      assert.are_equal("remote", attach.outputMode)
+      assert.is_nil(attach.outputMode)
+      assert.is_nil(attach.dlvCwd)
       assert.is_nil(with_stdout.outputMode)
     end
   )
