@@ -57,6 +57,11 @@ Then you have two options:
 
 ??? example "Use your own custom DAP configuration"
 
+    Register a Delve adapter matching `dap_manual_config.type` in
+    `require("dap").adapters`. `mode` (`"test"`), `outputMode` (`"remote"`),
+    `cwd`, and `dlvCwd` default automatically unless set explicitly (see
+    [`dap_manual_config`](config.md#dap_manual_config)).
+
     ```diff
     return {
     +  {
@@ -77,26 +82,34 @@ Then you have two options:
           { "fredrikaverpil/neotest-golang", version = "*" }, -- Installation
         },
         config = function()
-    +      local options = {
-    +        dap_mode = "manual",
-    +        dap_manual_config = {
-    +          name = "Debug go tests",
-    +          type = "go", -- Preconfigured DAP adapter name
-    +          request = "launch",
-    +          mode = "test",
-    +        },
-    +      }
+    +     local dap = require("dap")
+    +     dap.adapters.go = {
+    +       type = "server",
+    +       port = "${port}",
+    +       executable = {
+    +         command = "dlv",
+    +         args = { "dap", "-l", "127.0.0.1:${port}" },
+    +         -- On Windows with Delve < 1.24.0, set detached = false
+    +       },
+    +     }
+    +     local options = {
+    +       dap_mode = "manual",
+    +       dap_manual_config = {
+    +         name = "Debug go tests",
+    +         type = "go", -- Matches dap.adapters.go
+    +         request = "launch",
+    +       },
+    +     }
           require("neotest").setup({
             adapters = {
-    +         require("neotest-golang")(options) -- Registration
+    -         require("neotest-golang"), -- Registration
+    +         require("neotest-golang")(options), -- Registration
             },
           })
         end,
       },
     }
     ```
-
-</details>
 
 Finally, set keymaps to run Neotest commands.
 
@@ -227,7 +240,7 @@ For instance, if you want to run `go test` with the
             "-tags=integration",
           },
         },
-      },
+      }
     )
     ```
 
@@ -289,7 +302,7 @@ runtime, without needing to restart Neovim.
             TEST_VAR2 = "test2",
           },
         },
-      },
+      }
     )
     ```
 
@@ -324,7 +337,6 @@ runtime. To cater for this, you can provide arguments as a function.
                     },
                   }
                 end,
-                },
               }),
             },
           })
