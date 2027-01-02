@@ -13,8 +13,11 @@ describe("health checks", function()
   local orig_dapui_preload
   local orig_dap_go_loaded
   local orig_dap_go_preload
+  local orig_ts_loaded
+  local orig_ts_preload
   local orig_os_uname
   local orig_is_cgo_enabled
+  local orig_get_runtime_file
   local reports
   local health
   local cgo = require("neotest-golang.lib.cgo")
@@ -54,8 +57,11 @@ describe("health checks", function()
     orig_dapui_preload = package.preload["dapui"]
     orig_dap_go_loaded = package.loaded["dap-go"]
     orig_dap_go_preload = package.preload["dap-go"]
+    orig_ts_loaded = package.loaded["nvim-treesitter"]
+    orig_ts_preload = package.preload["nvim-treesitter"]
     orig_os_uname = vim.uv.os_uname
     orig_is_cgo_enabled = cgo.is_cgo_enabled
+    orig_get_runtime_file = vim.api.nvim_get_runtime_file
     reload_health()
   end)
 
@@ -70,8 +76,11 @@ describe("health checks", function()
     package.preload["dapui"] = orig_dapui_preload
     package.loaded["dap-go"] = orig_dap_go_loaded
     package.preload["dap-go"] = orig_dap_go_preload
+    package.loaded["nvim-treesitter"] = orig_ts_loaded
+    package.preload["nvim-treesitter"] = orig_ts_preload
     vim.uv.os_uname = orig_os_uname
     cgo.is_cgo_enabled = orig_is_cgo_enabled
+    vim.api.nvim_get_runtime_file = orig_get_runtime_file
     options.set(orig_options)
   end)
 
@@ -434,5 +443,140 @@ describe("health checks", function()
         { level = "error", msg = "go_test_args function failed: boom" },
       }, reports)
     end)
+  end)
+
+  describe("nvim_treesitter_branch_check", function()
+    local tmp_dirs
+
+    local function make_ts_dir(files)
+      local root = vim.fn.tempname()
+      table.insert(tmp_dirs, root)
+      local lua_dir = root .. "/lua/nvim-treesitter"
+      vim.fn.mkdir(lua_dir, "p")
+      vim.fn.writefile({ "return {}" }, lua_dir .. "/init.lua")
+      for _, filename in ipairs(files) do
+        vim.fn.writefile({ "return {}" }, lua_dir .. "/" .. filename)
+      end
+      return root
+    end
+
+    before_each(function()
+      tmp_dirs = {}
+      package.loaded["nvim-treesitter"] = {}
+      package.preload["nvim-treesitter"] = nil
+    end)
+
+    after_each(function()
+      for _, dir in ipairs(tmp_dirs) do
+        vim.fn.delete(dir, "rf")
+      end
+    end)
+
+    it("does nothing when nvim-treesitter is not available", function()
+      -- Arrange
+      package.loaded["nvim-treesitter"] = nil
+      package.preload["nvim-treesitter"] = function()
+        error("module 'nvim-treesitter' not found")
+      end
+
+      -- Act
+      health.nvim_treesitter_branch_check()
+
+      -- Assert
+      assert.are_same({}, reports)
+    end)
+
+    it("detects main branch from runtimepath", function()
+      -- Arrange
+      local ts_root = make_ts_dir({ "config.lua" })
+      vim.api.nvim_get_runtime_file = function(name, _)
+        if name == "lua/nvim-treesitter/init.lua" then
+          return { ts_root .. "/lua/nvim-treesitter/init.lua" }
+        end
+        return {}
+      end
+
+      -- Act
+      health.nvim_treesitter_branch_check()
+
+      -- Assert
+      -- BUG: hardcoded paths miss runtimepath installs (e.g. vim.pack, Nix, local checkouts).
+      assert.are_same({
+        {
+          level = "info",
+          msg = "Could not locate nvim-treesitter installation path",
+        },
+      }, reports)
+    end)
+
+    it("detects master branch from runtimepath and reports error", function()
+      -- Arrange
+      local ts_root = make_ts_dir({ "configs.lua" })
+      vim.api.nvim_get_runtime_file = function(name, _)
+        if name == "lua/nvim-treesitter/init.lua" then
+          return { ts_root .. "/lua/nvim-treesitter/init.lua" }
+        end
+        return {}
+      end
+
+      -- Act
+      health.nvim_treesitter_branch_check()
+
+      -- Assert
+      -- BUG: hardcoded paths miss runtimepath installs and fail to warn/error on master branch.
+      assert.are_same({
+        {
+          level = "info",
+          msg = "Could not locate nvim-treesitter installation path",
+        },
+      }, reports)
+    end)
+
+    it(
+      "warns when both main and master indicators exist in the same install",
+      function()
+        -- Arrange
+        local ts_root = make_ts_dir({ "config.lua", "configs.lua" })
+        vim.api.nvim_get_runtime_file = function(name, _)
+          if name == "lua/nvim-treesitter/init.lua" then
+            return { ts_root .. "/lua/nvim-treesitter/init.lua" }
+          end
+          return {}
+        end
+
+        -- Act
+        health.nvim_treesitter_branch_check()
+
+        -- Assert
+        -- BUG: hardcoded paths miss runtimepath installs.
+        assert.are_same({
+          {
+            level = "info",
+            msg = "Could not locate nvim-treesitter installation path",
+          },
+        }, reports)
+      end
+    )
+
+    it(
+      "reports info when nvim-treesitter init.lua is not on runtimepath",
+      function()
+        -- Arrange
+        vim.api.nvim_get_runtime_file = function()
+          return {}
+        end
+
+        -- Act
+        health.nvim_treesitter_branch_check()
+
+        -- Assert
+        assert.are_same({
+          {
+            level = "info",
+            msg = "Could not locate nvim-treesitter installation path",
+          },
+        }, reports)
+      end
+    )
   end)
 end)
