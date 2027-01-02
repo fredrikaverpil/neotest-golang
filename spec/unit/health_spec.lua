@@ -75,9 +75,8 @@ describe("health checks", function()
         health.sanitization_enabled_but_no_utf8_lib()
 
         -- Assert
-        -- BUG: should report { level = "ok", msg = "utf8.nvim is available" }
         assert.are_same({
-          { level = "ok", msg = "Sanitization is disabled" },
+          { level = "ok", msg = "utf8.nvim is available" },
         }, reports)
       end
     )
@@ -96,9 +95,11 @@ describe("health checks", function()
         health.sanitization_enabled_but_no_utf8_lib()
 
         -- Assert
-        -- BUG: should report error that uga-rosa/utf8.nvim is not available
         assert.are_same({
-          { level = "ok", msg = "Sanitization is disabled" },
+          {
+            level = "error",
+            msg = "sanitize_output is enabled, but uga-rosa/utf8.nvim is not available",
+          },
         }, reports)
       end
     )

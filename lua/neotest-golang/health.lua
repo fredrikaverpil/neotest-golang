@@ -294,12 +294,14 @@ function M.gotestsum_status()
 end
 
 function M.sanitization_enabled_but_no_utf8_lib()
-  if options.get().sanitization then
+  if options.get().sanitize_output then
     local is_installed = pcall(require, "utf8")
     if is_installed then
       ok("utf8.nvim is available")
     else
-      warn("utf8.nvim is not available")
+      error(
+        "sanitize_output is enabled, but uga-rosa/utf8.nvim is not available"
+      )
     end
   else
     ok("Sanitization is disabled")
