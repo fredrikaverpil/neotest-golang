@@ -1,7 +1,6 @@
 --- Helpers to build the command and context around running all tests of
 --- a Go package.
 
-local find = require("neotest-golang.lib.find")
 local lib = require("neotest-golang.lib")
 local logger = require("neotest-golang.lib.logging")
 local options = require("neotest-golang.options")
@@ -32,7 +31,6 @@ local function find_go_package_import_path(pos, golist_data)
         and golist_item.Name == "main"
       ) or (pos.path == golist_item.Dir and golist_item.Name == "main")
     then
-      package_import_path = golist_item.ImportPath .. "/..."
       return "./..."
     end
   end
@@ -98,15 +96,7 @@ function M.build(pos, tree, strategy)
     return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
   end
 
-  local golist_data, golist_error = lib.cmd.golist_data(pos.path)
-
-  local errors = nil
-  if golist_error ~= nil then
-    if errors == nil then
-      errors = {}
-    end
-    table.insert(errors, golist_error)
-  end
+  local golist_data = lib.cmd.golist_data(pos.path)
 
   local package_import_path = find_go_package_import_path(pos, golist_data)
   if not package_import_path then
@@ -129,7 +119,6 @@ function M.build(pos, tree, strategy)
   local context = {
     pos_id = pos.id,
     golist_data = golist_data,
-    errors = errors,
     test_output_json_filepath = json_filepath,
     stop_filestream = stop_filestream,
   }

@@ -1,4 +1,3 @@
-local find = require("neotest-golang.lib.find")
 local logger = require("neotest-golang.lib.logging")
 local options = require("neotest-golang.options")
 local path = require("neotest-golang.lib.path")

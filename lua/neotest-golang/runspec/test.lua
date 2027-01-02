@@ -1,7 +1,6 @@
 --- Helpers to build the command and context around running a single test.
 
 local dap = require("neotest-golang.features.dap")
-local find = require("neotest-golang.lib.find")
 local lib = require("neotest-golang.lib")
 local logger = require("neotest-golang.lib.logging")
 local options = require("neotest-golang.options")
@@ -51,15 +50,7 @@ function M.build(pos, tree, strategy)
     return run_spec
   end
 
-  local golist_data, golist_error = lib.cmd.golist_data(pos_path_folderpath)
-
-  local errors = nil
-  if golist_error ~= nil then
-    if errors == nil then
-      errors = {}
-    end
-    table.insert(errors, golist_error)
-  end
+  local golist_data = lib.cmd.golist_data(pos_path_folderpath)
 
   local test_cmd, json_filepath = lib.cmd.test_command_in_package_with_regexp(
     pos_path_folderpath,
@@ -73,8 +64,6 @@ function M.build(pos, tree, strategy)
   local context = {
     pos_id = pos.id,
     golist_data = golist_data,
-    errors = errors,
-    process_test_results = true,
     test_output_json_filepath = json_filepath,
     stop_filestream = stop_filestream,
   }

@@ -16,7 +16,7 @@ local M = {}
 
 --- Call 'go list -json {go_list_args...} ./...' to get test file data
 --- @param cwd string Working directory to run 'go list' from
---- @return GoListItem[], string|nil
+--- @return GoListItem[]
 function M.golist_data(cwd)
   local cmd = M.golist_command()
   local go_list_command_concat = table.concat(cmd, " ")
@@ -40,7 +40,7 @@ function M.golist_data(cwd)
   ---@type GoListItem[]
   local golist_output = json.decode_from_string(output)
   logger.debug({ "JSON-decoded 'go list' output: ", golist_output })
-  return golist_output, err
+  return golist_output
 end
 
 --- Build the 'go list' command with optimized output format

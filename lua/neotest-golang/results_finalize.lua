@@ -76,9 +76,6 @@ function M.test_results(spec, result, tree)
   end
   logger.debug({ "Runner '" .. runner .. "', raw output: ", output })
 
-  --- The 'go list -json' output, converted into a lua table.
-  -- local golist_output = context.golist_data
-
   --- @type GoTestEvent[]
   local gotest_output = lib.json.decode_from_table(output, true)
 
@@ -252,51 +249,6 @@ function M.create_root_result(results_data, result, gotest_output)
     output = output,
     errors = results_data and results_data.errors or {},
   }
-end
-
---- Get package import path from directory position ID using golist data
---- @param pos_id string Directory position ID
---- @param golist_data table The golist data
---- @return string|nil Package import path
-function M.get_package_import_path(pos_id, golist_data)
-  for _, item in ipairs(golist_data) do
-    if item.Dir == pos_id then
-      return item.ImportPath
-    end
-  end
-  return nil
-end
-
---- Extract errors for a specific package from the full gotest output
---- @param gotest_output GoTestEvent[] Full test output events
---- @param package_import_path string Package import path to filter by
---- @return neotest.Error[] Extracted errors for the package
-function M.extract_package_errors_from_gotest_output(
-  gotest_output,
-  package_import_path
-)
-  local package_output_parts = {}
-
-  -- Collect all output for the specific package
-  for _, event in ipairs(gotest_output) do
-    if event.Package == package_import_path and event.Output then
-      table.insert(package_output_parts, event.Output)
-    end
-  end
-
-  if #package_output_parts == 0 then
-    return {}
-  end
-
-  -- Create a mock test_entry to use diagnostics.process_diagnostics
-  local mock_test_entry = {
-    metadata = {
-      output_parts = package_output_parts,
-      position_id = nil, -- We don't have a specific position for package-level extraction
-    },
-  }
-
-  return lib.diagnostics.process_diagnostics(mock_test_entry)
 end
 
 return M
