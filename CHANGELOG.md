@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.10.1](https://github.com/fredrikaverpil/neotest-golang/compare/v2.10.0...v2.10.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **dap:** branch early to DAP and fix stream cache drain ([#625](https://github.com/fredrikaverpil/neotest-golang/issues/625)) ([3d0c29c](https://github.com/fredrikaverpil/neotest-golang/commit/3d0c29c3618fd8ccdcb26b627904b6ef8d936c1f))
+* **dap:** error clearly when debugging unsupported positions ([#621](https://github.com/fredrikaverpil/neotest-golang/issues/621)) ([ee2f6f1](https://github.com/fredrikaverpil/neotest-golang/commit/ee2f6f12084da14dbc561fd5ecf4d8f6634b4b4c))
+* **dap:** isolate manual configuration for each debug run ([#606](https://github.com/fredrikaverpil/neotest-golang/issues/606)) ([00fb1dd](https://github.com/fredrikaverpil/neotest-golang/commit/00fb1dd00731df3c1332e396d901a13ead44361d))
+* **dap:** preserve DAP output in Adapter.results ([#622](https://github.com/fredrikaverpil/neotest-golang/issues/622)) ([7dc02d2](https://github.com/fredrikaverpil/neotest-golang/commit/7dc02d25dadac336f8b20d64d75885368f1d1cf4))
+* **dap:** prevent duplicate dap.configurations.go entries ([#617](https://github.com/fredrikaverpil/neotest-golang/issues/617)) ([5bc63ad](https://github.com/fredrikaverpil/neotest-golang/commit/5bc63ade520fead7c6f78f370ff874280efe3474))
+* **dap:** reset dap-go via dap_config.after instead of event_terminated ([#616](https://github.com/fredrikaverpil/neotest-golang/issues/616)) ([a0b8785](https://github.com/fredrikaverpil/neotest-golang/commit/a0b8785df1bd82252184d40679eaed8fb0bc8944))
+* **dap:** resolve and copy dap_go_opts in dap_go ([#615](https://github.com/fredrikaverpil/neotest-golang/issues/615)) ([8bbc5ba](https://github.com/fredrikaverpil/neotest-golang/commit/8bbc5ba0cbe5ae778ec4178869dc9f82de6cf57d))
+* **dap:** resolve function-form dap_go_opts once per debug run ([#619](https://github.com/fredrikaverpil/neotest-golang/issues/619)) ([cff0239](https://github.com/fredrikaverpil/neotest-golang/commit/cff023965ecef8c43efa69067faa1b7dea50ae69))
+* **dap:** scope launch defaults and remove session counter ([#629](https://github.com/fredrikaverpil/neotest-golang/issues/629)) ([64d5c7d](https://github.com/fredrikaverpil/neotest-golang/commit/64d5c7d8e9e37f3015f9b7b79f1227c6234d1384))
+* **dap:** use dlvCwd and manage dap-go adapter in before/after hooks ([#623](https://github.com/fredrikaverpil/neotest-golang/issues/623)) ([dfab007](https://github.com/fredrikaverpil/neotest-golang/commit/dfab0075eb5f871493f79c57c32e6717fde68152))
+* **dap:** use unique session name per debug run ([#620](https://github.com/fredrikaverpil/neotest-golang/issues/620)) ([38cc499](https://github.com/fredrikaverpil/neotest-golang/commit/38cc49905739acced87b326db904b7f7572bbf5d))
+* **dap:** validate and harden manual DAP configuration ([#624](https://github.com/fredrikaverpil/neotest-golang/issues/624)) ([b744ce2](https://github.com/fredrikaverpil/neotest-golang/commit/b744ce2f4a16a76c111d2d7d007889de7dc97cb5))
+* **health:** fix sanitize_output and DAP health checks ([#627](https://github.com/fredrikaverpil/neotest-golang/issues/627)) ([ff07650](https://github.com/fredrikaverpil/neotest-golang/commit/ff0765027842b25d05a9181ffced27f27f1f1553))
+* **rumdl:** disable MD076 list item spacing ([#604](https://github.com/fredrikaverpil/neotest-golang/issues/604)) ([ba0cbf8](https://github.com/fredrikaverpil/neotest-golang/commit/ba0cbf865bdcc49300a84e43632b11d017b2349e))
+* **testify:** find suites with the new Go parser ([#605](https://github.com/fredrikaverpil/neotest-golang/issues/605)) ([3dc522f](https://github.com/fredrikaverpil/neotest-golang/commit/3dc522f0ad53eb1e887408722a85c40bd8223f1a))
+
 ## [2.10.0](https://github.com/fredrikaverpil/neotest-golang/compare/v2.9.0...v2.10.0) (2026-08-06)
 
 
