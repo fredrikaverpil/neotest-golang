@@ -385,15 +385,15 @@ describe("health checks", function()
         end
 
         -- Act
-        local ok_call, err =
-          pcall(health.race_detection_enabled_without_cgo_enabled)
+        health.race_detection_enabled_without_cgo_enabled()
 
         -- Assert
-        -- BUG: should resolve function-form go_test_args and report an error via vim.health.error.
-        assert.is_false(ok_call)
-        assert.is_truthy(
-          tostring(err):find("bad argument #1 to 'ipairs'", 1, true)
-        )
+        assert.are_same({
+          {
+            level = "error",
+            msg = "CGO_ENABLED is disabled but -race is part of go_test_args.",
+          },
+        }, reports)
       end
     )
 
@@ -411,15 +411,10 @@ describe("health checks", function()
         end
 
         -- Act
-        local ok_call, err =
-          pcall(health.race_detection_enabled_without_cgo_enabled)
+        health.race_detection_enabled_without_cgo_enabled()
 
         -- Assert
-        -- BUG: should resolve function-form go_test_args and report no error.
-        assert.is_false(ok_call)
-        assert.is_truthy(
-          tostring(err):find("bad argument #1 to 'ipairs'", 1, true)
-        )
+        assert.are_same({}, reports)
       end
     )
 
@@ -432,15 +427,12 @@ describe("health checks", function()
       })
 
       -- Act
-      local ok_call, err =
-        pcall(health.race_detection_enabled_without_cgo_enabled)
+      health.race_detection_enabled_without_cgo_enabled()
 
       -- Assert
-      -- BUG: should catch errors from go_test_args function and report via vim.health.error.
-      assert.is_false(ok_call)
-      assert.is_truthy(
-        tostring(err):find("bad argument #1 to 'ipairs'", 1, true)
-      )
+      assert.are_same({
+        { level = "error", msg = "go_test_args function failed: boom" },
+      }, reports)
     end)
   end)
 end)

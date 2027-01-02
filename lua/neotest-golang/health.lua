@@ -244,6 +244,14 @@ function M.race_detection_enabled_without_cgo_enabled()
 
   local cgo = require("neotest-golang.lib.cgo")
   local go_test_args = options.get().go_test_args
+  if type(go_test_args) == "function" then
+    local call_ok, resolved = pcall(go_test_args)
+    if not call_ok then
+      error("go_test_args function failed: " .. tostring(resolved))
+      return
+    end
+    go_test_args = resolved
+  end
 
   if cgo.has_race_flag(go_test_args) and not cgo.is_cgo_enabled() then
     error("CGO_ENABLED is disabled but -race is part of go_test_args.")
