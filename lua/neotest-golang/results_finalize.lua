@@ -21,11 +21,22 @@ function M.test_results(spec, result, tree)
   --- @type RunspecContext
   local context = spec.context
 
+  if context.is_dap_active or context.skipped then
+    -- No test output to parse or stream cache to drain.
+    return {
+      [context.pos_id] = {
+        status = "skipped",
+      },
+    }
+  end
+
   --- @type neotest.Position
   local pos = tree:data()
 
   -- Stop streaming first to ensure all results are cached
-  spec.context.stop_filestream()
+  if spec.context.stop_filestream then
+    spec.context.stop_filestream()
+  end
 
   -- End performance monitoring session and report metrics
   local metrics = require("neotest-golang.lib.metrics")
@@ -37,27 +48,6 @@ function M.test_results(spec, result, tree)
   -- Get final cached results after streaming is complete (atomic transfer)
   ---@type table<string, neotest.Result>
   local results = lib.stream.transfer_cached_results()
-
-  --- Final Neotest results, the way Neotest wants it returned.
-  --- @type table<string, neotest.Result>
-  local skipped_result = {}
-
-  if context.is_dap_active then
-    -- return early if test result processing is not desired.
-    skipped_result[context.pos_id] = {
-      status = "skipped",
-    }
-    return skipped_result
-  end
-
-  if context.skipped then
-    -- The position has no tests to run (e.g. a file without Go test functions),
-    -- so there is no test output to parse.
-    skipped_result[context.pos_id] = {
-      status = "skipped",
-    }
-    return skipped_result
-  end
 
   --- The runner to use for running tests.
   --- @type string

@@ -38,9 +38,14 @@ local function setup_dap_go(dap_go_opts)
   end
 end
 
----No-op: get_dap_config prepares nvim-dap-go and returns the launch config.
----@param _ string
-function M.setup_debugging(_) end
+local function assert_dap_go_installed()
+  local dap_go_found = pcall(require, "dap-go")
+  if not dap_go_found then
+    local msg = "You must have leoluz/nvim-dap-go installed to use DAP strategy. "
+      .. "See the neotest-golang README for more information."
+    logger.error(msg)
+  end
+end
 
 ---Return the DAP launch configuration for the test package directory, with
 ---`before`/`after` hooks that manage `dap.adapters.go` via nvim-dap-go.
@@ -48,6 +53,7 @@ function M.setup_debugging(_) end
 --- @param test_name_regex string?
 --- @return table
 function M.get_dap_config(test_path, test_name_regex)
+  assert_dap_go_installed()
   local dap_go_opts = resolve_dap_go_opts()
   local has_custom_opts = not vim.tbl_isempty(dap_go_opts)
 
@@ -95,16 +101,6 @@ function M.get_dap_config(test_path, test_name_regex)
   end
 
   return dap_config
-end
-
-function M.assert_dap_prerequisites()
-  local dap_go_found = pcall(require, "dap-go")
-  if not dap_go_found then
-    local msg = "You must have leoluz/nvim-dap-go installed to use DAP strategy. "
-      .. "See the neotest-golang README for more information."
-    logger.error(msg)
-    error(msg)
-  end
 end
 
 return M

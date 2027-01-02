@@ -5,15 +5,33 @@ local options = require("neotest-golang.options")
 
 ---@class DapConfig
 ---@field type string DAP adapter type (e.g., "go")
----@field request string DAP request type (e.g., "launch")
----@field mode string DAP mode (e.g., "test", "debug")
+---@field name? string DAP session name
+---@field request string DAP request type (e.g., "launch", "attach")
+---@field mode? string DAP mode (e.g., "test", "debug")
 ---@field program string Path to program to debug
+---@field cwd? string Working directory for the debuggee
+---@field dlvCwd? string Working directory for Delve
+---@field outputMode? string Delve output mode (e.g., "remote")
+---@field stdoutTo? string Redirect debuggee stdout
+---@field stderrTo? string Redirect debuggee stderr
 ---@field args? string[] Optional arguments to pass to the program
+---@field buildFlags? string|string[] Optional Go build flags for Delve
 ---@field env? table<string, string> Optional environment variables
+---@field before? fun(): table? Hook executed before dap.run
+---@field after? fun() Hook executed after the DAP session finishes
 
 local M = {}
 
 local session_counter = 0
+
+local function assert_dap_installed()
+  local dap_ok = pcall(require, "dap")
+  if not dap_ok then
+    logger.error(
+      "You must have mfussenegger/nvim-dap installed to use DAP strategy."
+    )
+  end
+end
 
 --- Get the DAP implementation based on configured mode
 --- @return table DAP implementation module
@@ -30,46 +48,30 @@ local function get_dap_implementation()
     dap_impl = require("neotest-golang.features.dap.dap_manual")
   else
     local msg = "Got dap-mode: `"
-      .. selected_dap_mode
+      .. tostring(selected_dap_mode)
       .. "` that cannot be used. "
       .. "See the neotest-golang README for more information."
     logger.error(msg)
-    error(msg)
   end
 
   return dap_impl
 end
 
---- Setup debugging environment for the given directory
----@param cwd string Working directory for debugging session
-function M.setup_debugging(cwd)
-  local dap_impl = get_dap_implementation()
-  dap_impl.setup_debugging(cwd)
-end
-
 --- Get DAP configuration for debugging tests
 --- @param test_path string Directory path containing tests
 --- @param test_name_regex string|nil Optional regex to match specific tests
---- @return DapConfig|nil DAP configuration table or nil if unavailable
+--- @return DapConfig DAP configuration table
 function M.get_dap_config(test_path, test_name_regex)
   local dap_impl = get_dap_implementation()
+  assert_dap_installed()
   local dap_config = dap_impl.get_dap_config(test_path, test_name_regex)
-  if dap_config ~= nil then
-    session_counter = session_counter + 1
-    local base_name = type(dap_config.name) == "string"
-        and dap_config.name ~= ""
-        and dap_config.name
-      or "Neotest-golang"
-    dap_config.name = base_name .. " #" .. session_counter
-  end
+  session_counter = session_counter + 1
+  local base_name = type(dap_config.name) == "string"
+      and dap_config.name ~= ""
+      and dap_config.name
+    or "Neotest-golang"
+  dap_config.name = base_name .. " #" .. session_counter
   return dap_config
-end
-
---- Assert that DAP prerequisites are met for debugging
---- @return nil Throws error if prerequisites not met
-function M.assert_dap_prerequisites()
-  local dap_impl = get_dap_implementation()
-  dap_impl.assert_dap_prerequisites()
 end
 
 return M

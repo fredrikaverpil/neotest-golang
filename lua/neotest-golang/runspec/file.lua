@@ -8,6 +8,14 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
+local function resolve_env()
+  local env = lib.extra_args.get().env or options.get().env
+  if type(env) == "function" then
+    return env()
+  end
+  return env
+end
+
 --- Build runspec for a file.
 --- @param pos neotest.Position Position data for the test file
 --- @param tree neotest.Tree Neotest tree containing test structure
@@ -33,6 +41,36 @@ function M.build(pos, tree, strategy)
 
   local go_mod_folderpath = lib.path.get_directory(go_mod_filepath)
   local pos_path_folderpath = lib.path.get_directory(pos.path)
+
+  -- find all top-level tests in pos.path
+  local regexp = M.get_regexp(pos.path)
+
+  if strategy == "dap" then
+    if regexp == nil then
+      logger.error(
+        "No runnable Go test functions found in file to debug. "
+          .. "Try debugging an individual test or the suite runner file instead."
+      )
+      return nil -- NOTE: logger.error will throw an error, but the LSP doesn't see it.
+    end
+    local runspec_strategy = dap.get_dap_config(pos_path_folderpath, regexp)
+    logger.debug({ "DAP strategy used:", runspec_strategy })
+
+    --- @type neotest.RunSpec
+    local run_spec = {
+      cwd = pos_path_folderpath,
+      context = {
+        pos_id = pos.id,
+        is_dap_active = true,
+      },
+      env = resolve_env(),
+      strategy = runspec_strategy,
+    }
+
+    logger.debug({ "RunSpec:", run_spec })
+    return run_spec
+  end
+
   local golist_data, golist_error = lib.cmd.golist_data(pos_path_folderpath)
 
   local errors = nil
@@ -69,10 +107,8 @@ function M.build(pos, tree, strategy)
     end
   end
 
-  -- find all top-level tests in pos.path
   local test_cmd = nil
   local json_filepath = nil
-  local regexp = M.get_regexp(pos.path)
   if regexp ~= nil then
     test_cmd, json_filepath =
       lib.cmd.test_command_in_package_with_regexp(package_name, regexp)
@@ -80,19 +116,6 @@ function M.build(pos, tree, strategy)
     -- fallback: run all tests in the package
     test_cmd, json_filepath = lib.cmd.test_command_in_package(package_name)
     -- NOTE: could also fall back to running on a per-test basis by using a bare return
-  end
-
-  local runspec_strategy = nil
-  if strategy == "dap" then
-    dap.assert_dap_prerequisites()
-    runspec_strategy = dap.get_dap_config(pos_path_folderpath, regexp)
-    logger.debug("DAP strategy used: " .. vim.inspect(runspec_strategy))
-    dap.setup_debugging(pos_path_folderpath)
-  end
-
-  local env = lib.extra_args.get().env or options.get().env
-  if type(env) == "function" then
-    env = env()
   end
 
   local stream, stop_filestream =
@@ -112,14 +135,9 @@ function M.build(pos, tree, strategy)
     command = test_cmd,
     cwd = pos_path_folderpath,
     context = context,
-    env = env,
+    env = resolve_env(),
     stream = stream,
   }
-
-  if runspec_strategy ~= nil then
-    run_spec.strategy = runspec_strategy
-    run_spec.context.is_dap_active = true
-  end
 
   logger.debug({ "RunSpec:", run_spec })
   return run_spec
@@ -132,9 +150,7 @@ function M.return_skipped(pos)
   --- @type RunspecContext
   local context = {
     pos_id = pos.id,
-    golist_data = {}, -- no golist output
     skipped = true, -- no tests to run, skip result parsing
-    stop_filestream = function() end, -- no stream to stop
   }
 
   --- Runspec designed for files that contain no tests.

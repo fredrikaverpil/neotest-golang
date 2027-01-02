@@ -192,17 +192,7 @@ end
 function M.Adapter.results(spec, result, tree)
   local pos = tree:data()
 
-  if pos.type == "dir" then
-    -- A test command executed a directory of tests and the output/status must
-    -- now be processed.
-    local results = results_finalize.test_results(spec, result, tree)
-    if not spec.context.is_dap_active then
-      M.workaround_neotest_issue_391(result)
-    end
-    return results
-  elseif pos.type == "file" then
-    -- A test command executed a file of tests and the output/status must
-    -- now be processed.
+  if pos.type == "dir" or pos.type == "file" or pos.type == "test" then
     local results = results_finalize.test_results(spec, result, tree)
     if not spec.context.is_dap_active then
       M.workaround_neotest_issue_391(result)
@@ -211,14 +201,6 @@ function M.Adapter.results(spec, result, tree)
   elseif pos.type == "namespace" then
     logger.error("Namespace positions are not supported", true)
     return {}
-  elseif pos.type == "test" then
-    -- A test command executed a single test and the output/status must now be
-    -- processed.
-    local results = results_finalize.test_results(spec, result, tree)
-    if not spec.context.is_dap_active then
-      M.workaround_neotest_issue_391(result)
-    end
-    return results
   end
 
   logger.error(
@@ -245,9 +227,7 @@ setmetatable(M.Adapter, {
   __call = function(_, opts)
     options.setup(opts)
     M.Adapter.options = options.get()
-    logger.debug(
-      "Adapter loaded with options: " .. vim.inspect(M.Adapter.options)
-    )
+    logger.debug({ "Adapter loaded with options:", M.Adapter.options })
     return M.Adapter
   end,
 })

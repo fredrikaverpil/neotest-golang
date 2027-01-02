@@ -4,8 +4,13 @@ local file = require("neotest-golang.lib.file")
 local nio = require("nio")
 local options = require("neotest-golang.options")
 local results_finalize = require("neotest-golang.results_finalize")
+local stream = require("neotest-golang.lib.stream")
 
 describe("results_finalize.test_results", function()
+  after_each(function()
+    stream.cached_results = {}
+  end)
+
   -- A skipped runspec is produced for positions without tests (e.g. a file
   -- without Go test functions). Such a runspec carries no test output to parse,
   -- so result finalization must short-circuit regardless of the configured
@@ -24,9 +29,7 @@ describe("results_finalize.test_results", function()
       local spec = {
         context = {
           pos_id = pos_id,
-          golist_data = {},
           skipped = true,
-          stop_filestream = function() end,
         },
       }
       local result = { code = 0 }
@@ -41,6 +44,48 @@ describe("results_finalize.test_results", function()
 
       -- Assert
       assert.are_same({ [pos_id] = { status = "skipped" } }, got)
+    end)
+  end
+
+  local early_return_cases = {
+    {
+      name = "DAP run",
+      context = {
+        pos_id = "/path/to/file_test.go::TestDebug",
+        is_dap_active = true,
+      },
+    },
+    {
+      name = "skipped run",
+      context = {
+        pos_id = "/path/to/empty_test.go",
+        skipped = true,
+      },
+    },
+  }
+
+  for _, case in ipairs(early_return_cases) do
+    it("does not drain cached stream results on a " .. case.name, function()
+      -- Arrange
+      local other_results = {
+        ["/path/to/other_test.go::TestOther"] = { status = "passed" },
+      }
+      stream.cached_results = vim.deepcopy(other_results)
+      local spec = { context = case.context }
+      local result = { code = 0 }
+      local tree = {
+        data = function()
+          return { id = case.context.pos_id }
+        end,
+      }
+
+      -- Act
+      local got = results_finalize.test_results(spec, result, tree)
+      local remaining = stream.cached_results
+
+      -- Assert
+      assert.are_same({ [case.context.pos_id] = { status = "skipped" } }, got)
+      assert.are_same(other_results, remaining)
     end)
   end
 end)
@@ -60,9 +105,7 @@ describe("Adapter.results", function()
       local spec = {
         context = {
           pos_id = pos_id,
-          golist_data = {},
           is_dap_active = true,
-          stop_filestream = function() end,
         },
       }
       local result = { code = 0, output = output_path }
@@ -93,9 +136,7 @@ describe("Adapter.results", function()
       local spec = {
         context = {
           pos_id = pos_id,
-          golist_data = {},
           skipped = true,
-          stop_filestream = function() end,
         },
       }
       local result = { code = 0, output = output_path }
