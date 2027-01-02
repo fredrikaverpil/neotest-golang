@@ -22,6 +22,29 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
+local PENDING_RUN_TIMEOUT_MS = 5000
+
+local pending_run = nil
+local pending_timer = nil
+
+local function stop_pending_timer()
+  if pending_timer ~= nil then
+    pending_timer:stop()
+    if not pending_timer:is_closing() then
+      pending_timer:close()
+    end
+    pending_timer = nil
+  end
+end
+
+local function clear_pending(token)
+  if pending_run ~= token then
+    return
+  end
+  pending_run = nil
+  stop_pending_timer()
+end
+
 local function assert_dap_installed()
   local dap_ok = pcall(require, "dap")
   if not dap_ok then
@@ -32,6 +55,11 @@ local function assert_dap_installed()
 end
 
 local function assert_no_active_session()
+  if pending_run ~= nil then
+    logger.error(
+      "A debug run is already starting; wait for it or try again in a few seconds."
+    )
+  end
   local dap = require("dap")
   if type(dap.session) == "function" and dap.session() ~= nil then
     logger.error(
@@ -77,6 +105,68 @@ function M.get_dap_config(test_path, test_name_regex)
     dap_config.name = "Neotest-golang"
   end
   return dap_config
+end
+
+--- Guard against concurrent launches (e.g. Neotest's `debug_marked`) before
+--- `nvim-dap` has initialized `dap.session()`.
+--- @param dap_config DapConfig
+--- @param timeout_ms? integer Fallback timeout before auto-clearing if never started
+function M.mark_run_pending(dap_config, timeout_ms)
+  assert_no_active_session()
+  local token = {}
+
+  local timer = vim.uv.new_timer()
+  if timer == nil then
+    logger.warn("Could not allocate fallback timer for DAP pending-run guard.")
+    return
+  end
+  timer:unref()
+  local started, start_err = timer:start(
+    timeout_ms or PENDING_RUN_TIMEOUT_MS,
+    0,
+    vim.schedule_wrap(function()
+      clear_pending(token)
+    end)
+  )
+  if not started then
+    if not timer:is_closing() then
+      timer:close()
+    end
+    logger.warn(
+      "Could not start fallback timer for DAP pending-run guard: "
+        .. tostring(start_err)
+    )
+    return
+  end
+
+  pending_run = token
+  pending_timer = timer
+
+  local orig_before = dap_config.before
+  dap_config.before = function(...)
+    if orig_before then
+      local ok, res = pcall(orig_before, ...)
+      if not ok then
+        clear_pending(token)
+        error(res, 0)
+      end
+      return res
+    end
+  end
+
+  local orig_after = dap_config.after
+  dap_config.after = function(...)
+    clear_pending(token)
+    if orig_after then
+      return orig_after(...)
+    end
+  end
+end
+
+--- Clear any pending-run state.
+function M.reset_pending_run()
+  pending_run = nil
+  stop_pending_timer()
 end
 
 return M

@@ -33,6 +33,8 @@ function M.build(pos, tree, strategy)
   if strategy == "dap" then
     local runspec_strategy =
       dap.get_dap_config(pos_path_folderpath, test_name_regex)
+    local env = resolve_env()
+    dap.mark_run_pending(runspec_strategy)
     logger.debug({ "DAP strategy used:", runspec_strategy })
 
     --- @type neotest.RunSpec
@@ -42,7 +44,7 @@ function M.build(pos, tree, strategy)
         pos_id = pos.id,
         is_dap_active = true,
       },
-      env = resolve_env(),
+      env = env,
       strategy = runspec_strategy,
     }
 
