@@ -53,18 +53,18 @@ function M.get_dap_config(test_path, test_name_regex)
 
   if dap_manual_config.request == "launch" then
     dap_manual_config.mode = dap_manual_config.mode or "test"
-  end
-  if
-    dap_manual_config.outputMode == nil
-    and dap_manual_config.stdoutTo == nil
-    and dap_manual_config.stderrTo == nil
-  then
-    dap_manual_config.outputMode = "remote"
+    if
+      dap_manual_config.outputMode == nil
+      and dap_manual_config.stdoutTo == nil
+      and dap_manual_config.stderrTo == nil
+    then
+      dap_manual_config.outputMode = "remote"
+    end
+    dap_manual_config.dlvCwd = dap_manual_config.dlvCwd or test_path
   end
 
   dap_manual_config.program = test_path
   dap_manual_config.cwd = dap_manual_config.cwd or test_path
-  dap_manual_config.dlvCwd = dap_manual_config.dlvCwd or test_path
 
   local orig_args = dap_manual_config.args
   if orig_args ~= nil and type(orig_args) ~= "table" then

@@ -22,13 +22,20 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
-local session_counter = 0
-
 local function assert_dap_installed()
   local dap_ok = pcall(require, "dap")
   if not dap_ok then
     logger.error(
       "You must have mfussenegger/nvim-dap installed to use DAP strategy."
+    )
+  end
+end
+
+local function assert_no_active_session()
+  local dap = require("dap")
+  if type(dap.session) == "function" and dap.session() ~= nil then
+    logger.error(
+      "A debug session is already active; stop it before starting another."
     )
   end
 end
@@ -64,13 +71,11 @@ end
 function M.get_dap_config(test_path, test_name_regex)
   local dap_impl = get_dap_implementation()
   assert_dap_installed()
+  assert_no_active_session()
   local dap_config = dap_impl.get_dap_config(test_path, test_name_regex)
-  session_counter = session_counter + 1
-  local base_name = type(dap_config.name) == "string"
-      and dap_config.name ~= ""
-      and dap_config.name
-    or "Neotest-golang"
-  dap_config.name = base_name .. " #" .. session_counter
+  if type(dap_config.name) ~= "string" or dap_config.name == "" then
+    dap_config.name = "Neotest-golang"
+  end
   return dap_config
 end
 
