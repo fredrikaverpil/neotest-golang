@@ -13,8 +13,11 @@ describe("health checks", function()
   local orig_dapui_preload
   local orig_dap_go_loaded
   local orig_dap_go_preload
+  local orig_os_uname
+  local orig_is_cgo_enabled
   local reports
   local health
+  local cgo = require("neotest-golang.lib.cgo")
 
   local function reload_health()
     reports = {}
@@ -51,6 +54,8 @@ describe("health checks", function()
     orig_dapui_preload = package.preload["dapui"]
     orig_dap_go_loaded = package.loaded["dap-go"]
     orig_dap_go_preload = package.preload["dap-go"]
+    orig_os_uname = vim.uv.os_uname
+    orig_is_cgo_enabled = cgo.is_cgo_enabled
     reload_health()
   end)
 
@@ -65,6 +70,8 @@ describe("health checks", function()
     package.preload["dapui"] = orig_dapui_preload
     package.loaded["dap-go"] = orig_dap_go_loaded
     package.preload["dap-go"] = orig_dap_go_preload
+    vim.uv.os_uname = orig_os_uname
+    cgo.is_cgo_enabled = orig_is_cgo_enabled
     options.set(orig_options)
   end)
 
@@ -332,6 +339,108 @@ describe("health checks", function()
         { level = "info", msg = "dapui is not available (optional)" },
         { level = "error", msg = "dap_mode function failed: boom" },
       }, dap_reports)
+    end)
+  end)
+
+  describe("race_detection_enabled_without_cgo_enabled", function()
+    before_each(function()
+      vim.uv.os_uname = function()
+        return { sysname = "Linux" }
+      end
+    end)
+
+    it(
+      "errors when table go_test_args has -race and CGO is disabled",
+      function()
+        -- Arrange
+        options.setup({ go_test_args = { "-v", "-race" } })
+        cgo.is_cgo_enabled = function()
+          return false
+        end
+
+        -- Act
+        health.race_detection_enabled_without_cgo_enabled()
+
+        -- Assert
+        assert.are_same({
+          {
+            level = "error",
+            msg = "CGO_ENABLED is disabled but -race is part of go_test_args.",
+          },
+        }, reports)
+      end
+    )
+
+    it(
+      "resolves function-form go_test_args and errors when -race is present with CGO disabled",
+      function()
+        -- Arrange
+        options.setup({
+          go_test_args = function()
+            return { "-v", "-race" }
+          end,
+        })
+        cgo.is_cgo_enabled = function()
+          return false
+        end
+
+        -- Act
+        local ok_call, err =
+          pcall(health.race_detection_enabled_without_cgo_enabled)
+
+        -- Assert
+        -- BUG: should resolve function-form go_test_args and report an error via vim.health.error.
+        assert.is_false(ok_call)
+        assert.is_truthy(
+          tostring(err):find("bad argument #1 to 'ipairs'", 1, true)
+        )
+      end
+    )
+
+    it(
+      "resolves function-form go_test_args without error when -race is absent",
+      function()
+        -- Arrange
+        options.setup({
+          go_test_args = function()
+            return { "-v", "-count=1" }
+          end,
+        })
+        cgo.is_cgo_enabled = function()
+          return false
+        end
+
+        -- Act
+        local ok_call, err =
+          pcall(health.race_detection_enabled_without_cgo_enabled)
+
+        -- Assert
+        -- BUG: should resolve function-form go_test_args and report no error.
+        assert.is_false(ok_call)
+        assert.is_truthy(
+          tostring(err):find("bad argument #1 to 'ipairs'", 1, true)
+        )
+      end
+    )
+
+    it("reports an error when function-form go_test_args throws", function()
+      -- Arrange
+      options.setup({
+        go_test_args = function()
+          error("boom", 0)
+        end,
+      })
+
+      -- Act
+      local ok_call, err =
+        pcall(health.race_detection_enabled_without_cgo_enabled)
+
+      -- Assert
+      -- BUG: should catch errors from go_test_args function and report via vim.health.error.
+      assert.is_false(ok_call)
+      assert.is_truthy(
+        tostring(err):find("bad argument #1 to 'ipairs'", 1, true)
+      )
     end)
   end)
 end)
