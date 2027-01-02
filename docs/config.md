@@ -165,9 +165,6 @@ and copies the configuration before applying these settings.
 - `args` keeps your existing arguments (must be a table; use a function for
   `dap_manual_config` if you need dynamic arguments). When you select a test,
   the adapter appends `-test.run` and the test name pattern for that run only.
-- `name` gets a unique `#<N>` suffix on each debug run (defaulting to
-  `"Neotest-golang #<N>"` if unset, empty, or not a string) so `nvim-dap` does
-  not treat repeated runs as duplicates.
 - `env`, if set, replaces the adapter's top-level `env` (and `extra_args.env`)
   rather than merging with it, following Neotest's shallow-merge behavior.
 

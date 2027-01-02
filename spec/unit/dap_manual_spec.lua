@@ -154,7 +154,7 @@ describe("manual DAP configuration", function()
     end, "dap_manual_config must be, or return, a table; got: nil")
   end)
 
-  it("uses a unique session name for each debug run", function()
+  it("preserves user-configured name without mutating it", function()
     -- Arrange
     options.setup({
       dap_mode = "manual",
@@ -166,30 +166,10 @@ describe("manual DAP configuration", function()
     })
 
     -- Act
-    local first = dap.get_dap_config("/pkg/a", "^TestA$")
-    local second = dap.get_dap_config("/pkg/a", "^TestA$")
+    local res = dap.get_dap_config("/pkg/a", "^TestA$")
 
     -- Assert
-    assert.is_truthy(first.name:match("^Debug go tests #%d+$"))
-    assert.is_truthy(second.name:match("^Debug go tests #%d+$"))
-    assert.are_not_equal(first.name, second.name)
-  end)
-
-  it("assigns a unique default name when manual config omits name", function()
-    -- Arrange
-    options.setup({
-      dap_mode = "manual",
-      dap_manual_config = { type = "go", request = "launch" },
-    })
-
-    -- Act
-    local first = dap.get_dap_config("/pkg/a", "^TestA$")
-    local second = dap.get_dap_config("/pkg/a", "^TestA$")
-
-    -- Assert
-    assert.is_truthy(first.name:match("^Neotest%-golang #%d+$"))
-    assert.is_truthy(second.name:match("^Neotest%-golang #%d+$"))
-    assert.are_not_equal(first.name, second.name)
+    assert.are_equal("Debug go tests", res.name)
   end)
 
   it(
@@ -418,26 +398,6 @@ describe("manual DAP configuration", function()
       assert.has_error(function()
         dap.get_dap_config("/pkg/a", "^TestA$")
       end, expected)
-    end
-  end)
-
-  it("falls back to default name for non-string or empty name", function()
-    for _, bad_name in ipairs({ true, 123, {}, "" }) do
-      -- Arrange
-      options.setup({
-        dap_mode = "manual",
-        dap_manual_config = {
-          type = "go",
-          request = "launch",
-          name = bad_name,
-        },
-      })
-
-      -- Act
-      local result = dap.get_dap_config("/pkg/a", "^TestA$")
-
-      -- Assert
-      assert.is_truthy(result.name:match("^Neotest%-golang #%d+$"))
     end
   end)
 end)

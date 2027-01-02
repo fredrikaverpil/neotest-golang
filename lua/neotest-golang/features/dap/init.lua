@@ -22,8 +22,6 @@ local options = require("neotest-golang.options")
 
 local M = {}
 
-local session_counter = 0
-
 local function assert_dap_installed()
   local dap_ok = pcall(require, "dap")
   if not dap_ok then
@@ -64,14 +62,7 @@ end
 function M.get_dap_config(test_path, test_name_regex)
   local dap_impl = get_dap_implementation()
   assert_dap_installed()
-  local dap_config = dap_impl.get_dap_config(test_path, test_name_regex)
-  session_counter = session_counter + 1
-  local base_name = type(dap_config.name) == "string"
-      and dap_config.name ~= ""
-      and dap_config.name
-    or "Neotest-golang"
-  dap_config.name = base_name .. " #" .. session_counter
-  return dap_config
+  return dap_impl.get_dap_config(test_path, test_name_regex)
 end
 
 return M

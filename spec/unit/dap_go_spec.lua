@@ -46,10 +46,9 @@ describe("dap-go configuration", function()
     -- Assert
     assert.is_function(res.before)
     assert.is_function(res.after)
-    assert.is_truthy(res.name:match("^Neotest%-golang #%d+$"))
     assert.are_same({
       type = "go",
-      name = res.name,
+      name = "Neotest-golang",
       request = "launch",
       mode = "test",
       program = "/pkg/a",
@@ -290,23 +289,6 @@ describe("dap-go configuration", function()
     assert.is_truthy(
       err:match("dap_go_opts must be, or return, a table; got: nil")
     )
-  end)
-
-  it("uses a unique session name for each debug run", function()
-    -- Arrange
-    options.setup({
-      dap_mode = "dap-go",
-      dap_go_opts = {},
-    })
-
-    -- Act
-    local first = dap.get_dap_config("/pkg/a", "^TestA$")
-    local second = dap.get_dap_config("/pkg/a", "^TestA$")
-
-    -- Assert
-    assert.is_truthy(first.name:match("^Neotest%-golang #%d+$"))
-    assert.is_truthy(second.name:match("^Neotest%-golang #%d+$"))
-    assert.are_not_equal(first.name, second.name)
   end)
 
   it("sets dlvCwd to test_path instead of mutating delve.cwd", function()
